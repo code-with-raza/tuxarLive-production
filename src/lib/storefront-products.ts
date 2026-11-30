@@ -1,5 +1,6 @@
 import { PRODUCTS, type Product } from "@/data/products";
 import { publicSupabase as supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { groupColourProducts } from "./product-colour-families";
 
 export type StorefrontPrice = { slug: string; status: string; price_pence: number; compare_price_pence: number | null; product_images?: { url: string; position: number }[] };
 
@@ -27,7 +28,7 @@ export function getStorefrontProducts(): Promise<Product[]> {
   if (import.meta.env.SSR && buildSnapshot) return Promise.resolve(buildSnapshot);
   if (!isSupabaseConfigured()) {
     // Local design previews can run without a backend. Production must never fall back to old prices.
-    return import.meta.env.DEV ? Promise.resolve(PRODUCTS) : Promise.reject(new Error("The catalogue is unavailable. Please try again."));
+    return import.meta.env.DEV ? Promise.resolve(groupColourProducts(PRODUCTS)) : Promise.reject(new Error("The catalogue is unavailable. Please try again."));
   }
   if (pending) return pending;
   pending = (async () => {
@@ -44,7 +45,7 @@ export function getStorefrontProducts(): Promise<Product[]> {
     const products = applyStorefrontPrices(PRODUCTS, rows);
     // Unpublished local fixtures remain development-only and cannot override database products.
     const previews = import.meta.env.DEV ? PRODUCTS.filter(p => "cataloguePreview" in p && p.cataloguePreview === true) : [];
-    const result = [...products, ...previews.filter(p => !rows.some(row => row.slug === p.slug))];
+    const result = groupColourProducts([...products, ...previews.filter(p => !rows.some(row => row.slug === p.slug))]);
     if (import.meta.env.SSR) buildSnapshot = result;
     return result;
   })().finally(() => { pending = undefined; });

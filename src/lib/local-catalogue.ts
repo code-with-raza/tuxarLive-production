@@ -6,7 +6,9 @@ import { previewProduct } from "@/lib/catalogue-preview-edits";
 import { getProductAsset } from "@/assets";
 import womensInventory from "@/data/womens-inventory.json";
 import approvedWomensCatalogue from "@/data/products/approved-womens-catalogue.json";
+import approvedCatalogue from "@/data/products/approved-catalogue.json";
 
+const approvedMenSlugs = new Set(approvedCatalogue.products.map(product => product.slug));
 const approvedWomenSlugs = new Set(approvedWomensCatalogue.products.map(product => product.slug));
 
 export type LocalCatalogueProduct = Product & {
@@ -20,7 +22,7 @@ export type LocalCatalogueProduct = Product & {
 // Never include unapproved local drafts in production builds or SSR seed tools.
 export const LOCAL_JACKET_PRODUCTS: LocalCatalogueProduct[] =
   import.meta.env.DEV && !import.meta.env.SSR
-    ? ([...catalogue.products, ...(bagCatalogue.pricesApproved ? [] : bagCatalogue.products).map(product => ({
+    ? ([...catalogue.products.filter(product => !approvedMenSlugs.has(product.slug)), ...(bagCatalogue.pricesApproved ? [] : bagCatalogue.products).map(product => ({
         ...product,
         image: getProductAsset(product.image),
         gallery: product.gallery.map(getProductAsset),

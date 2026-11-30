@@ -1,5 +1,5 @@
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
-import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Heart, Minus, Plus, ShieldCheck, Truck, Wrench, ChevronRight } from "lucide-react";
 
@@ -38,6 +38,25 @@ import { getLocalCatalogueProduct } from "@/lib/local-catalogue";
 import { carrierDeliveryEstimate } from "@/lib/delivery";
 import { galleryWithSizeChart, productSizeChart } from "@/lib/product-size-chart";
 import { relatedProducts } from "@/lib/related-products";
+import { colourFamily, colourProduct, colourFamilyInventory, inventoryProductSlugs, parentProductSlug, colourChoiceLabel } from "@/lib/product-colour-families";
+import { productImageSources, prepareColourImage, prepareColourChoices, colourImagePrepared } from "@/lib/product-colour-images";
+
+async function fetchProductInventory(product: Product) {
+  if (!product.colourOptions) {
+    const { data, error } = await supabase.from("products")
+      .select("product_variants(size,color,color_hex,stock,active)")
+      .eq("slug", product.slug).eq("status", "active")
+      .abortSignal(AbortSignal.timeout(15000)).maybeSingle();
+    if (error || !data) throw new Error("Inventory lookup failed");
+    return validatedInventory(data.product_variants);
+  }
+  const { data, error } = await supabase.from("products")
+    .select("slug,product_variants(size,color,color_hex,stock,active)")
+    .in("slug", inventoryProductSlugs(product)).eq("status", "active")
+    .abortSignal(AbortSignal.timeout(15000));
+  if (error || !data) throw new Error("Inventory lookup failed");
+  return colourFamilyInventory(product, data);
+}
 
 function colorImageIndex(gallery: string[], selectedColor: string) {
   const ignored = new Set(["black", "white", "red", "blue", "brown", "green"]);
@@ -91,6 +110,12 @@ export const Route = createFileRoute("/$locale/product/$slug")({
   beforeLoad: ({ params }) => {
     const locale = params.locale as Locale;
     const canonical = resolveSlug(params.slug, "product", locale);
+    const family = colourFamily(canonical);
+    if (family && canonical !== family.parentSlug) {
+      const member = family.members.find(member => member.slug === canonical)!;
+      throw redirect({ to: "/$locale/product/$slug", params: { locale, slug: getLocalizedSlug(family.parentSlug, "product", locale) },
+        search: (previous: Record<string, unknown>) => ({ ...previous, color: member.colour }), replace: true, statusCode: 301 });
+    }
     const slug = getLocalizedSlug(canonical, "product", locale);
     if (slug !== params.slug) throw redirect({ to: "/$locale/product/$slug", params: { locale, slug }, search: true, replace: true, statusCode: 301 });
   },
@@ -107,12 +132,7 @@ export const Route = createFileRoute("/$locale/product/$slug")({
     if (!import.meta.env.SSR && !getLocalCatalogueProduct(canonicalSlug)) {
       try {
         if (!isSupabaseConfigured()) throw new Error("Inventory is not configured");
-        const { data, error } = await supabase.from("products")
-          .select("product_variants(size,color,color_hex,stock,active)")
-          .eq("slug", canonicalSlug).eq("status", "active")
-          .abortSignal(AbortSignal.timeout(15000)).maybeSingle();
-        if (error || !data) throw new Error("Inventory lookup failed");
-        product.inventory = validatedInventory(data.product_variants);
+        product.inventory = await fetchProductInventory(product);
         product.inStock = product.inventory.some(variant => variant.stock > 0);
       } catch { inventoryError = true; }
     }
@@ -250,19 +270,24 @@ function ProductDetail() {
     related: Product[];
     inventoryError?: boolean;
   };
-  const gallery = useMemo(() => galleryWithSizeChart(p), [p]);
   const sizeChart = productSizeChart(p);
+  const searchStr = useRouterState({ select: state => state.location.searchStr });
   const requested = !import.meta.env.SSR ? new URLSearchParams(window.location.search) : undefined;
-  const initialVariant = initialInventorySelection(p.inventory ?? [], requested?.get("size"), requested?.get("color"));
+  const initialVariant = initialInventorySelection(p.inventory ?? [], requested?.get("size"), requested?.get("color") ?? (p.colourOptions ? p.colors[0]?.name : undefined));
   const [size, setSize] = useState(initialVariant?.size ?? p.sizes[Math.floor(p.sizes.length / 2)]);
-  const [color, setColor] = useState(initialVariant?.color ?? p.colors[0]?.name ?? "");
+  const [color, setColor] = useState(initialVariant?.color ?? p.colors.find(colour => colour.name === requested?.get("color"))?.name ?? p.colors[0]?.name ?? "");
+  const [variants, setVariants] = useState<ProductVariantStock[]>(p.inventory ?? []);
+  const selectedColour = colourProduct(p, color, variants);
+  const purchaseSlug = selectedColour?.slug ?? canonicalSlug;
+  const primaryImage = selectedColour?.image ?? p.image;
+  const colourDetails = selectedColour ? getLocalizedProduct({ ...p, ...selectedColour, colourOptions: undefined }, locale) : p;
+  const gallery = useMemo(() => galleryWithSizeChart(selectedColour ? { ...p, image: selectedColour.image, gallery: selectedColour.gallery } : p), [p, selectedColour]);
   const currentSelection = useRef({ size, color });
   currentSelection.current = { size, color };
   const [availableColors, setAvailableColors] = useState(p.colors);
   const [availableSizes, setAvailableSizes] = useState(p.sizes);
-  const [variants, setVariants] = useState<ProductVariantStock[]>(p.inventory ?? []);
-  const livePrice = p.priceGBP;
-  const comparePrice = p.comparePriceGBP ?? null;
+  const livePrice = selectedColour?.priceGBP ?? p.priceGBP;
+  const comparePrice = (selectedColour ? selectedColour.comparePriceGBP : p.comparePriceGBP) ?? null;
   const discount = productDiscount(livePrice, comparePrice);
   const [inventoryLoading, setInventoryLoading] = useState(import.meta.env.SSR || (!p.inventory && !initialInventoryError));
   const [inventoryError, setInventoryError] = useState(initialInventoryError);
@@ -272,11 +297,22 @@ function ProductDetail() {
   const [activeImg, setActiveImg] = useState(0);
   const [loadedGalleryImage,setLoadedGalleryImage] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const galleryImage = gallery[activeImg] ?? gallery[0];
+  const warmColour = (name: string) => {
+    const image = colourProduct(p, name, variants)?.image;
+    if (image) void prepareColourImage(image, "high");
+  };
+  const selectColour = (name: string) => {
+    warmColour(name);
+    setColor(name); setActiveImg(0); setZoomed(false);
+    const image = colourProduct(p, name, variants)?.image;
+    if (image && colourImagePrepared(image)) setLoadedGalleryImage(image);
+  };
   const touchStartX = useRef<number | null>(null);
   const suppressZoomClick = useRef(false);
   const { addToCart, toggleWish, wishlist } = useShop();
   const openCart = useUIStore((state) => state.openCart);
-  const wished = wishlist.includes(canonicalSlug);
+  const wished = wishlist.some(saved => parentProductSlug(saved) === canonicalSlug);
 
   useEffect(() => {
     if (getLocalCatalogueProduct(canonicalSlug)) return;
@@ -321,7 +357,7 @@ function ProductDetail() {
           ).values(),
         ) as { name: string; hex: string }[];
         const sizes = [...new Set(active.map((variant: any) => variant.size))] as string[];
-        setAvailableColors(colors);
+        setAvailableColors(p.colourOptions ? colors.sort((a, b) => p.colors.findIndex(option => option.name === a.name) - p.colors.findIndex(option => option.name === b.name)) : colors);
         setAvailableSizes(sizes);
         const selected = initialInventorySelection(active, currentSelection.current.size, currentSelection.current.color);
         setColor(selected?.color ?? ""); setSize(selected?.size ?? "");
@@ -330,12 +366,7 @@ function ProductDetail() {
       const version = ++requestVersion;
       setInventoryLoading(true); setInventoryError(false);
       try {
-        const { data, error } = await supabase.from("products")
-          .select("product_variants(size,color,color_hex,stock,active)")
-          .eq("slug", canonicalSlug).eq("status", "active")
-          .abortSignal(AbortSignal.timeout(15000)).maybeSingle();
-        if (error || !data) throw new Error("Inventory lookup failed");
-        const rows = validatedInventory(data.product_variants);
+        const rows = await fetchProductInventory(p);
         if (activeRequest && version === requestVersion) apply(rows);
       } catch {
         if (activeRequest && version === requestVersion) setInventoryError(true);
@@ -349,7 +380,13 @@ function ProductDetail() {
     else void refresh();
     window.addEventListener("focus", refresh);
     return () => { activeRequest = false; requestVersion++; window.removeEventListener("focus", refresh); };
-  }, [canonicalSlug, p.inventory, initialInventoryError]);
+  }, [canonicalSlug, p, initialInventoryError]);
+
+  useEffect(() => {
+    const query = new URLSearchParams(searchStr);
+    const requestedColour = query.get("color");
+    if (requestedColour && p.colors.some(option => option.name === requestedColour)) setColor(requestedColour);
+  }, [searchStr, p.colors]);
 
   const selectedStock =
     stockForSelection(variants, size, color);
@@ -389,14 +426,14 @@ function ProductDetail() {
   }, [gallery.length]);
 
   useEffect(() => {
-    const index = colorImageIndex(p.gallery, color);
+    const index = p.colourOptions ? 0 : colorImageIndex(p.gallery, color);
     if (index >= 0) showGalleryImage(index);
-  }, [color, p.gallery, showGalleryImage]);
+  }, [color, p.gallery, p.colourOptions, showGalleryImage]);
 
   useEffect(() => {
     const next = gallery[(activeImg + 1) % gallery.length];
     const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
-    if (!next || next === gallery[activeImg] || loadedGalleryImage !== gallery[activeImg] || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
+    if (!next || next === galleryImage || loadedGalleryImage !== galleryImage || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
     const image = new Image();
     image.fetchPriority = "low";
     image.src = cloudinaryUrl(next, {
@@ -404,7 +441,12 @@ function ProductDetail() {
       height: window.innerWidth < 768 ? 800 : 1500,
       crop: "fit",
     });
-  }, [activeImg, gallery, loadedGalleryImage]);
+  }, [activeImg, gallery, galleryImage, loadedGalleryImage]);
+
+  useEffect(() => {
+    if (!p.colourOptions || loadedGalleryImage !== galleryImage) return;
+    return prepareColourChoices(p.colourOptions.map(option => option.image).filter(image => image !== galleryImage));
+  }, [p.colourOptions, loadedGalleryImage, galleryImage]);
 
   async function handleAdd() {
     if (getLocalCatalogueProduct(canonicalSlug)) {
@@ -423,7 +465,7 @@ function ProductDetail() {
     try {
       const { data, error } = await supabase.from("products")
         .select("product_variants(size,color,color_hex,stock,active)")
-        .eq("slug", canonicalSlug).eq("status", "active")
+        .eq("slug", purchaseSlug).eq("status", "active")
         .eq("product_variants.size", size).eq("product_variants.color", color)
         .eq("product_variants.active", true)
         .abortSignal(AbortSignal.timeout(15000)).maybeSingle();
@@ -439,9 +481,9 @@ function ProductDetail() {
       return;
     } finally { setAddingToBag(false); }
     addToCart({
-      slug: canonicalSlug,
+      slug: purchaseSlug,
       name: p.name,
-      image: gallery[activeImg] === sizeChart?.src ? p.image : (gallery[activeImg] ?? p.image),
+      image: galleryImage === sizeChart?.src ? primaryImage : (galleryImage ?? primaryImage),
       priceGBP: livePrice,
       comparePriceGBP: discount ? comparePrice! : undefined,
       size,
@@ -554,21 +596,15 @@ function ProductDetail() {
               className={`relative block aspect-[4/5] w-full overflow-hidden bg-section ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"}`}
             >
               <img
-                src={cloudinaryUrl(gallery[activeImg], {
-                  width: 960,
-                  height: 1200,
-                  crop: "fit",
-                })}
-                srcSet={gallery[activeImg] === sizeChart?.src ? undefined : `${cloudinaryUrl(gallery[activeImg], { width: 480, height: 600, crop: "fit" })} 480w, ${cloudinaryUrl(gallery[activeImg], { width: 640, height: 800, crop: "fit" })} 640w, ${cloudinaryUrl(gallery[activeImg], { width: 960, height: 1200, crop: "fit" })} 960w, ${cloudinaryUrl(gallery[activeImg], { width: 1200, height: 1500, crop: "fit" })} 1200w`}
-                sizes="(min-width: 1024px) 55vw, (min-width: 768px) 85vw, 100vw"
-                alt={gallery[activeImg] === sizeChart?.src ? sizeChart.alt : p.name}
+                {...productImageSources(galleryImage, galleryImage === sizeChart?.src)}
+                alt={galleryImage === sizeChart?.src ? sizeChart.alt : p.name}
                 loading="eager"
                 fetchPriority="high"
-                onLoad={() => setLoadedGalleryImage(gallery[activeImg])}
+                onLoad={() => setLoadedGalleryImage(galleryImage)}
                 decoding="async"
-                className={`animate-luxe-product-image h-full w-full ${(gallery[activeImg] === sizeChart?.src || p.category === "leather-bags") ? "object-contain" : "object-cover"} transition-transform duration-700 ease-out ${zoomed ? "scale-[1.55]" : "scale-100"}`}
-                width={gallery[activeImg] === sizeChart?.src ? 1600 : 1000}
-                height={gallery[activeImg] === sizeChart?.src ? 640 : 1250}
+                className={`animate-luxe-product-image h-full w-full ${(galleryImage === sizeChart?.src || p.category === "leather-bags") ? "object-contain" : "object-cover"} transition-transform duration-700 ease-out ${zoomed ? "scale-[1.55]" : "scale-100"}`}
+                width={galleryImage === sizeChart?.src ? 1600 : 1000}
+                height={galleryImage === sizeChart?.src ? 640 : 1250}
               />
               <span className="pointer-events-none absolute bottom-4 right-4 bg-background/85 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-foreground opacity-0 backdrop-blur-sm transition-opacity duration-300 md:opacity-100">
                 {zoomed ? "Zoom out" : "Click to zoom"}
@@ -601,7 +637,7 @@ function ProductDetail() {
           className="lg:col-span-5 lg:sticky lg:top-28 self-start"
         >
           <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.name}</h1>
-          <p className="mt-2 text-muted-foreground">{p.tagline}</p>
+          <p className="mt-2 text-muted-foreground">{colourDetails.tagline}</p>
 
           <div className="mt-6 flex items-baseline gap-3">
             <div className="flex items-center gap-3 text-2xl font-display">
@@ -651,15 +687,22 @@ function ProductDetail() {
                 </span>
                 <span className="text-sm text-muted-foreground">{getLocalizedColor(color, locale)}</span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-x-3 gap-y-4">
                 {availableColors.map((c) => (
                   <button
+                    type="button"
                     key={c.name}
-                    onClick={() => setColor(c.name)}
+                    onClick={() => selectColour(c.name)}
+                    onPointerEnter={() => warmColour(c.name)}
+                    onFocus={() => warmColour(c.name)}
+                    onTouchStart={() => warmColour(c.name)}
                     aria-label={getLocalizedColor(c.name, locale)}
-                    style={{ background: c.hex }}
-                    className={`h-9 w-9 rounded-full border-2 transition-all duration-300 hover:scale-110 ${color === c.name ? "border-foreground ring-2 ring-foreground/15 ring-offset-2" : "border-border"}`}
-                  />
+                    aria-pressed={color === c.name}
+                    className="flex w-16 flex-col items-center gap-2 rounded-sm text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                  >
+                    <span style={{ background: c.hex }} className={`block h-9 w-9 shrink-0 rounded-full border transition-transform duration-150 hover:scale-105 ${color === c.name ? "border-foreground ring-2 ring-foreground ring-offset-2 ring-offset-background" : "border-border"}`} />
+                    <span className="w-full break-words text-xs leading-4">{getLocalizedColor(colourChoiceLabel(c.name, availableColors), locale)}</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -831,7 +874,7 @@ function ProductDetail() {
                         : "Description"}
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">
-                {p.description}
+                {colourDetails.description}
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="specs">
@@ -848,7 +891,7 @@ function ProductDetail() {
               </AccordionTrigger>
               <AccordionContent>
                 <dl className="grid grid-cols-[140px_1fr] gap-y-2 gap-x-4 text-sm">
-                  {p.specs.map((s) => (
+                  {colourDetails.specs.map((s) => (
                     <div key={s.label} className="contents">
                       <dt className="text-muted-foreground">{s.label}</dt>
                       <dd>{s.value}</dd>

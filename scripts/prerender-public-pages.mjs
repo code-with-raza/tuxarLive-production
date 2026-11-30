@@ -41,8 +41,19 @@ try {
     for (const locale of locales) paths.add(pathname.replace('$locale', locale));
   }
   const { PRODUCT_SLUG_MAP } = await runner.import('/src/i18n/i18n.ts');
+  const { getLocalizedSlug } = await runner.import('/src/i18n/i18n.ts');
+  const colourFamilies = JSON.parse(await fs.readFile('src/data/product-colour-families.json', 'utf8'));
+  const productColourRedirects = {};
+  for (const family of colourFamilies) for (const member of family.members) {
+    if (member.slug === family.parentSlug) continue;
+    for (const locale of locales) for (const slug of new Set([member.slug, getLocalizedSlug(member.slug, 'product', locale)])) {
+      const target = `/${locale}/product/${getLocalizedSlug(family.parentSlug, 'product', locale)}?${new URLSearchParams({ color: member.colour })}`;
+      productColourRedirects[`/${locale}/product/${slug}`] = { target, parentSlug: family.parentSlug, sourceSlug: member.slug };
+      if (locale === 'en') productColourRedirects[`/product/${slug}`] = { target, parentSlug: family.parentSlug, sourceSlug: member.slug };
+    }
+  }
   const productSlugs = Object.fromEntries(Object.entries(PRODUCT_SLUG_MAP).flatMap(([canonical, translations]) => Object.values(translations).map(slug => [slug, canonical])));
-  await fs.writeFile('dist/server-routes.json', JSON.stringify({ paths:[...paths].sort(), productSlugs, supabaseUrl:environment.VITE_SUPABASE_URL, publishableKey:environment.VITE_SUPABASE_PUBLISHABLE_KEY || environment.VITE_SUPABASE_ANON_KEY })+'\n');
+  await fs.writeFile('dist/server-routes.json', JSON.stringify({ paths:[...paths].sort(), productSlugs, productColourRedirects, supabaseUrl:environment.VITE_SUPABASE_URL, publishableKey:environment.VITE_SUPABASE_PUBLISHABLE_KEY || environment.VITE_SUPABASE_ANON_KEY })+'\n');
   console.log('Rendering ' + urls.length + ' published public pages…');
   const published = new Set(urls);
   await fs.writeFile('dist/sitemap.xml', sitemap.replace(/\s*<url>[\s\S]*?<\/url>/g, block => published.has(block.match(/<loc>([^<]+)<\/loc>/)?.[1]) ? block : ''));

@@ -6,6 +6,7 @@ import es from "./locales/es.json";
 
 import type { Product, Collection } from "../data/product-types";
 import { previewCollection } from "@/lib/catalogue-preview-edits";
+import { colourFamily } from "@/lib/product-colour-families";
 import { redirect } from "@tanstack/react-router";
 
 export type Locale = "en" | "it" | "de" | "fr" | "es";
@@ -828,7 +829,8 @@ export function getLocalizedProduct(p: Product, locale: Locale): Product {
     return translated === cleanRawKey(key) ? fallback : translated;
   };
 
-  const name = translateOrFallback(`products.${p.slug}.name`, p.name);
+  const family = p.colourOptions ? colourFamily(p.slug) : undefined;
+  const name = family ? family.names[locale] : translateOrFallback(`products.${p.slug}.name`, p.name);
   const tagline = translateOrFallback(`products.${p.slug}.tagline`, p.tagline);
   const description = translateOrFallback(`products.${p.slug}.description`, p.description);
   const material = translateOrFallback(`products.${p.slug}.material`, p.material);

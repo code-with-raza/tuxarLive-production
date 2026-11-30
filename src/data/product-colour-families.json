@@ -1,0 +1,1510 @@
+[
+  {
+    "parentSlug": "mens-black-red-white-colour-block-leather-biker-jacket",
+    "name": "Men's Leather Biker Jacket",
+    "names": {
+      "en": "Men's Leather Biker Jacket",
+      "de": "Leder-Bikerjacke für Herren",
+      "fr": "Blouson biker en cuir pour homme",
+      "it": "Giacca biker in pelle da uomo",
+      "es": "Chaqueta motera de cuero para hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-red-white-colour-block-leather-biker-jacket",
+        "colour": "Black / Red / White"
+      },
+      {
+        "slug": "mens-tan-red-white-colour-block-leather-biker-jacket",
+        "colour": "Tan / Red / White"
+      },
+      {
+        "slug": "mens-navy-grey-white-colour-block-leather-biker-jacket",
+        "colour": "Navy / Grey / White"
+      },
+      {
+        "slug": "mens-burgundy-black-white-colour-block-leather-biker-jacket",
+        "colour": "Burgundy / Black / White"
+      },
+      {
+        "slug": "mens-yellow-brown-white-colour-block-leather-biker-jacket",
+        "colour": "Yellow / Brown / White"
+      },
+      {
+        "slug": "mens-white-black-tan-colour-block-leather-biker-jacket",
+        "colour": "White / Black / Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-quilted-sleeve-zip-up-leather-biker-jacket",
+    "name": "Men's Quilted-Sleeve Zip-Up Leather Biker Jacket",
+    "names": {
+      "en": "Men's Quilted-Sleeve Zip-Up Leather Biker Jacket",
+      "de": "Leder-Bikerjacke mit gesteppten Ärmeln für Herren",
+      "fr": "Blouson biker en cuir à manches matelassées pour homme",
+      "it": "Giacca biker in pelle con maniche trapuntate da uomo",
+      "es": "Chaqueta motera de cuero con mangas acolchadas de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-white-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-brown-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-camel-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Camel"
+      },
+      {
+        "slug": "mens-orange-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Orange"
+      },
+      {
+        "slug": "mens-blue-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Blue"
+      },
+      {
+        "slug": "mens-burgundy-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-yellow-quilted-sleeve-zip-up-leather-biker-jacket",
+        "colour": "Yellow"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-striped-sleeve-leather-cafe-racer-jacket",
+    "name": "Men's Striped-Sleeve Leather Cafe Racer Jacket",
+    "names": {
+      "en": "Men's Striped-Sleeve Leather Cafe Racer Jacket",
+      "de": "Lederjacke im Cafe-Racer-Stil mit Ärmelstreifen für Herren",
+      "fr": "Blouson cafe racer en cuir à manches rayées pour homme",
+      "it": "Giacca cafe racer in pelle con maniche a righe da uomo",
+      "es": "Chaqueta cafe racer de cuero con mangas a rayas de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-tan-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-black-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-burgundy-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-brown-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-white-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-grey-striped-sleeve-leather-cafe-racer-jacket",
+        "colour": "Grey"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-croc-effect-leather-zip-up-jacket",
+    "name": "Men's Croc-Effect Leather Zip-Up Jacket",
+    "names": {
+      "en": "Men's Croc-Effect Leather Zip-Up Jacket",
+      "de": "Lederjacke in Kroko-Optik für Herren",
+      "fr": "Blouson en cuir effet crocodile pour homme",
+      "it": "Giacca in pelle effetto coccodrillo da uomo",
+      "es": "Chaqueta de cuero con efecto cocodrilo de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-white-croc-effect-leather-zip-up-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-brown-croc-effect-leather-zip-up-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-black-croc-effect-leather-zip-up-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-tan-croc-effect-leather-zip-up-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-burgundy-croc-effect-leather-zip-up-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-yellow-croc-effect-leather-zip-up-jacket",
+        "colour": "Yellow"
+      },
+      {
+        "slug": "mens-grey-croc-effect-leather-zip-up-jacket",
+        "colour": "Grey"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-stand-collar-leather-puffer-jacket",
+    "name": "Men's Stand-Collar Leather Puffer Jacket",
+    "names": {
+      "en": "Men's Stand-Collar Leather Puffer Jacket",
+      "de": "Leder-Steppjacke mit Stehkragen für Herren",
+      "fr": "Doudoune en cuir à col montant pour homme",
+      "it": "Piumino in pelle con collo alto da uomo",
+      "es": "Chaqueta acolchada de cuero con cuello alto de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-stand-collar-leather-puffer-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-stand-collar-leather-puffer-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-tan-stand-collar-leather-puffer-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-grey-stand-collar-leather-puffer-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-orange-stand-collar-leather-puffer-jacket",
+        "colour": "Orange"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-front-pocket-leather-motorcycle-style-jacket",
+    "name": "Men's Front-Pocket Leather Motorcycle-Style Jacket",
+    "names": {
+      "en": "Men's Front-Pocket Leather Motorcycle-Style Jacket",
+      "de": "Lederjacke im Motorradstil mit Fronttaschen für Herren",
+      "fr": "Blouson en cuir style moto à poches avant pour homme",
+      "it": "Giacca in pelle stile moto con tasche frontali da uomo",
+      "es": "Chaqueta de cuero estilo moto con bolsillos delanteros de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-tan-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-grey-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-orange-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Orange"
+      },
+      {
+        "slug": "mens-burgundy-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-white-front-pocket-leather-motorcycle-style-jacket",
+        "colour": "White"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-brown-tan-twin-stripe-leather-motorcycle-style-jacket",
+    "name": "Men's Twin-Stripe Leather Jacket",
+    "names": {
+      "en": "Men's Twin-Stripe Leather Jacket",
+      "de": "Lederjacke mit Doppelstreifen für Herren",
+      "fr": "Blouson en cuir à doubles bandes pour homme",
+      "it": "Giacca in pelle a doppia striscia da uomo",
+      "es": "Chaqueta de cuero con doble franja de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-brown-tan-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Brown / Tan"
+      },
+      {
+        "slug": "mens-black-yellow-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Black / Yellow"
+      },
+      {
+        "slug": "mens-burgundy-black-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Burgundy / Black"
+      },
+      {
+        "slug": "mens-tan-black-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Tan / Black"
+      },
+      {
+        "slug": "mens-white-black-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "White / Black"
+      },
+      {
+        "slug": "mens-yellow-red-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Yellow / Red"
+      },
+      {
+        "slug": "mens-white-red-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "White / Red"
+      },
+      {
+        "slug": "mens-black-red-twin-stripe-leather-motorcycle-style-jacket",
+        "colour": "Black / Red"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-grey-orange-black-three-colour-panel-leather-motorcycle-style-jacket",
+    "name": "Men's Panelled Leather Jacket",
+    "names": {
+      "en": "Men's Panelled Leather Jacket",
+      "de": "Lederjacke mit Kontrasteinsätzen für Herren",
+      "fr": "Blouson en cuir à empiècements pour homme",
+      "it": "Giacca in pelle a pannelli da uomo",
+      "es": "Chaqueta de cuero con paneles de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-grey-orange-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "Grey / Orange / Black"
+      },
+      {
+        "slug": "mens-blue-yellow-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "Blue / Yellow / Black"
+      },
+      {
+        "slug": "mens-burgundy-grey-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "Burgundy / Grey / Black"
+      },
+      {
+        "slug": "mens-navy-grey-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "Navy / Grey / Black"
+      },
+      {
+        "slug": "mens-white-red-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "White / Red / Black"
+      },
+      {
+        "slug": "mens-tan-grey-black-three-colour-panel-leather-motorcycle-style-jacket",
+        "colour": "Tan / Grey / Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-quilted-patch-leather-motorcycle-style-jacket",
+    "name": "Men's Quilted-Patch Leather Jacket",
+    "names": {
+      "en": "Men's Quilted-Patch Leather Jacket",
+      "de": "Lederjacke mit gesteppten Einsätzen für Herren",
+      "fr": "Blouson en cuir à empiècements matelassés pour homme",
+      "it": "Giacca in pelle con inserti trapuntati da uomo",
+      "es": "Chaqueta de cuero con paneles acolchados de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-white-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-brown-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-tan-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-burgundy-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-grey-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-grey-tan-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Grey / Tan"
+      },
+      {
+        "slug": "mens-grey-black-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Grey / Black"
+      },
+      {
+        "slug": "mens-white-black-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "White / Black"
+      },
+      {
+        "slug": "mens-orange-black-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Orange / Black"
+      },
+      {
+        "slug": "mens-orange-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Orange"
+      },
+      {
+        "slug": "mens-burgundy-black-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Burgundy / Black"
+      },
+      {
+        "slug": "mens-black-quilted-patch-leather-motorcycle-style-jacket",
+        "colour": "Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-four-pocket-leather-cafe-racer-jacket",
+    "name": "Men's Four-Pocket Leather Cafe Racer Jacket",
+    "names": {
+      "en": "Men's Four-Pocket Leather Cafe Racer Jacket",
+      "de": "Lederjacke im Cafe-Racer-Stil mit vier Taschen für Herren",
+      "fr": "Blouson cafe racer en cuir à quatre poches pour homme",
+      "it": "Giacca cafe racer in pelle con quattro tasche da uomo",
+      "es": "Chaqueta cafe racer de cuero con cuatro bolsillos de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-tan-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-burgundy-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-white-four-pocket-leather-cafe-racer-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-grey-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-orange-four-pocket-leather-cafe-racer-jacket",
+        "colour": "Orange"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-double-arm-stripe-leather-motorcycle-style-jacket",
+    "name": "Men's Double-Stripe Leather Motorcycle Jacket",
+    "names": {
+      "en": "Men's Double-Stripe Leather Motorcycle Jacket",
+      "de": "Leder-Motorradjacke mit Doppelstreifen für Herren",
+      "fr": "Blouson moto en cuir à doubles bandes pour homme",
+      "it": "Giacca da moto in pelle a doppia striscia da uomo",
+      "es": "Chaqueta de moto de cuero con doble franja de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-double-arm-stripe-leather-motorcycle-style-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-double-arm-stripe-leather-motorcycle-style-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-burgundy-double-arm-stripe-leather-motorcycle-style-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-grey-double-arm-stripe-leather-motorcycle-style-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-white-double-arm-stripe-leather-motorcycle-style-jacket",
+        "colour": "White"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-tan-yoke-collar-leather-puffer-jacket",
+    "name": "Men's Yoke-Collar Leather Puffer Jacket",
+    "names": {
+      "en": "Men's Yoke-Collar Leather Puffer Jacket",
+      "de": "Leder-Steppjacke mit Schulterpasse für Herren",
+      "fr": "Doudoune en cuir à empiècement aux épaules pour homme",
+      "it": "Piumino in pelle con carré sulle spalle da uomo",
+      "es": "Chaqueta acolchada de cuero con canesú de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-tan-yoke-collar-leather-puffer-jacket",
+        "colour": "Black / Tan"
+      },
+      {
+        "slug": "mens-brown-tan-yoke-collar-leather-puffer-jacket",
+        "colour": "Brown / Tan"
+      },
+      {
+        "slug": "mens-black-yellow-yoke-collar-leather-puffer-jacket",
+        "colour": "Black / Yellow"
+      },
+      {
+        "slug": "mens-black-white-yoke-collar-leather-puffer-jacket",
+        "colour": "Black / White"
+      },
+      {
+        "slug": "mens-grey-black-yoke-collar-leather-puffer-jacket",
+        "colour": "Grey / Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-chevron-pile-collar-leather-puffer-jacket",
+    "name": "Men's Chevron Leather Puffer Jacket",
+    "names": {
+      "en": "Men's Chevron Leather Puffer Jacket",
+      "de": "Leder-Steppjacke mit Chevron-Muster für Herren",
+      "fr": "Doudoune en cuir à chevrons pour homme",
+      "it": "Piumino in pelle a spina di pesce da uomo",
+      "es": "Chaqueta acolchada de cuero con diseño de espiga de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-red-chevron-pile-collar-leather-puffer-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "mens-black-chevron-pile-collar-leather-puffer-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-blue-chevron-pile-collar-leather-puffer-jacket",
+        "colour": "Blue"
+      },
+      {
+        "slug": "mens-grey-chevron-pile-collar-leather-puffer-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-white-chevron-pile-collar-leather-puffer-jacket",
+        "colour": "White"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-diamond-quilt-leather-puffer-jacket",
+    "name": "Men's Diamond-Quilt Leather Puffer Jacket",
+    "names": {
+      "en": "Men's Diamond-Quilt Leather Puffer Jacket",
+      "de": "Leder-Steppjacke mit Rautenmuster für Herren",
+      "fr": "Doudoune en cuir matelassée à losanges pour homme",
+      "it": "Piumino in pelle trapuntato a rombi da uomo",
+      "es": "Chaqueta de cuero acolchada en rombos de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-grey-diamond-quilt-leather-puffer-jacket",
+        "colour": "Grey"
+      },
+      {
+        "slug": "mens-black-diamond-quilt-leather-puffer-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-diamond-quilt-leather-puffer-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-tan-diamond-quilt-leather-puffer-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-white-diamond-quilt-leather-puffer-jacket",
+        "colour": "White"
+      },
+      {
+        "slug": "mens-navy-diamond-quilt-leather-puffer-jacket",
+        "colour": "Navy"
+      },
+      {
+        "slug": "mens-orange-diamond-quilt-leather-puffer-jacket",
+        "colour": "Orange"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-red-white-v-panel-leather-varsity-jacket",
+    "name": "Men's V-Panel Leather Varsity Jacket",
+    "names": {
+      "en": "Men's V-Panel Leather Varsity Jacket",
+      "de": "Leder-Varsity-Jacke mit V-Einsatz für Herren",
+      "fr": "Blouson varsity en cuir à empiècement en V pour homme",
+      "it": "Giacca varsity in pelle con pannello a V da uomo",
+      "es": "Chaqueta universitaria de cuero con panel en V de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-red-white-v-panel-leather-varsity-jacket",
+        "colour": "Black / Red / White"
+      },
+      {
+        "slug": "mens-burgundy-red-white-v-panel-leather-varsity-jacket",
+        "colour": "Burgundy / Red / White"
+      },
+      {
+        "slug": "mens-blue-grey-white-v-panel-leather-varsity-jacket",
+        "colour": "Blue / Grey / White"
+      },
+      {
+        "slug": "mens-black-blue-white-v-panel-leather-varsity-jacket",
+        "colour": "Black / Blue / White"
+      },
+      {
+        "slug": "mens-tan-burgundy-white-v-panel-leather-varsity-jacket",
+        "colour": "Tan / Burgundy / White"
+      },
+      {
+        "slug": "mens-black-yellow-white-v-panel-leather-varsity-jacket",
+        "colour": "Black / Yellow / White"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-rib-trim-leather-zip-up-jacket",
+    "name": "Men's Rib-Trim Leather Zip Jacket",
+    "names": {
+      "en": "Men's Rib-Trim Leather Zip Jacket",
+      "de": "Lederjacke mit Rippbündchen für Herren",
+      "fr": "Blouson zippé en cuir à bords-côtes pour homme",
+      "it": "Giacca in pelle con bordi a costine da uomo",
+      "es": "Chaqueta de cuero con ribetes de canalé de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-rib-trim-leather-zip-up-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "mens-brown-rib-trim-leather-zip-up-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "mens-burgundy-rib-trim-leather-zip-up-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "mens-orange-rib-trim-leather-zip-up-jacket",
+        "colour": "Orange"
+      },
+      {
+        "slug": "mens-tan-rib-trim-leather-zip-up-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "mens-blue-rib-trim-leather-zip-up-jacket",
+        "colour": "Blue"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-brown-ivory-contrast-panel-leather-zip-up-jacket",
+    "name": "Men's Contrast-Panel Leather Jacket",
+    "names": {
+      "en": "Men's Contrast-Panel Leather Jacket",
+      "de": "Lederjacke mit Kontrasteinsätzen für Herren",
+      "fr": "Blouson en cuir à panneaux contrastants pour homme",
+      "it": "Giacca in pelle con pannelli a contrasto da uomo",
+      "es": "Chaqueta de cuero con paneles en contraste de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-brown-ivory-contrast-panel-leather-zip-up-jacket",
+        "colour": "Brown / Ivory"
+      },
+      {
+        "slug": "mens-brown-black-ivory-contrast-panel-leather-zip-up-jacket",
+        "colour": "Brown / Black / Ivory"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-ivory-contrast-panel-leather-puffer-jacket",
+    "name": "Men's Contrast-Collar Leather Jacket",
+    "names": {
+      "en": "Men's Contrast-Collar Leather Jacket",
+      "de": "Lederjacke mit Kontrastkragen für Herren",
+      "fr": "Blouson en cuir à col contrastant pour homme",
+      "it": "Giacca in pelle con collo a contrasto da uomo",
+      "es": "Chaqueta de cuero con cuello en contraste de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-ivory-contrast-panel-leather-puffer-jacket",
+        "colour": "Black / Ivory"
+      },
+      {
+        "slug": "mens-brown-ivory-contrast-panel-leather-puffer-jacket",
+        "colour": "Brown / Ivory"
+      },
+      {
+        "slug": "mens-chocolate-ivory-contrast-panel-leather-puffer-jacket",
+        "colour": "Chocolate / Ivory"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-brown-ivory-graphic-panel-leather-zip-up-jacket",
+    "name": "Men's Graphic-Panel Leather Jacket",
+    "names": {
+      "en": "Men's Graphic-Panel Leather Jacket",
+      "de": "Lederjacke mit grafischen Einsätzen für Herren",
+      "fr": "Blouson en cuir à empiècements graphiques pour homme",
+      "it": "Giacca in pelle con pannelli grafici da uomo",
+      "es": "Chaqueta de cuero con paneles gráficos de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-brown-ivory-graphic-panel-leather-zip-up-jacket",
+        "colour": "Brown / Ivory"
+      },
+      {
+        "slug": "mens-tan-black-ivory-graphic-panel-leather-zip-up-jacket",
+        "colour": "Tan / Black / Ivory"
+      },
+      {
+        "slug": "mens-black-brown-ivory-graphic-panel-leather-zip-up-jacket",
+        "colour": "Black / Brown / Ivory"
+      },
+      {
+        "slug": "mens-brown-black-ivory-graphic-panel-leather-zip-up-jacket",
+        "colour": "Brown / Black / Ivory"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-black-black-cross-cross-back-leather-zip-up-jacket",
+    "name": "Men's Cross-Back Leather Zip Jacket",
+    "names": {
+      "en": "Men's Cross-Back Leather Zip Jacket",
+      "de": "Lederjacke mit Kreuzmotiv am Rücken für Herren",
+      "fr": "Blouson en cuir à motif croisé au dos pour homme",
+      "it": "Giacca in pelle con motivo incrociato sul retro da uomo",
+      "es": "Chaqueta de cuero con cruz en la espalda de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-black-black-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Black / Black Cross"
+      },
+      {
+        "slug": "mens-brown-black-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Brown / Black Cross"
+      },
+      {
+        "slug": "mens-black-ivory-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Black / Ivory Cross"
+      },
+      {
+        "slug": "mens-grey-black-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Grey / Black Cross"
+      },
+      {
+        "slug": "mens-burgundy-black-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Burgundy / Black Cross"
+      },
+      {
+        "slug": "mens-yellow-black-cross-cross-back-leather-zip-up-jacket",
+        "colour": "Yellow / Black Cross"
+      }
+    ]
+  },
+  {
+    "parentSlug": "mens-tan-textured-collar-leather-bomber-jacket",
+    "name": "Men's Suede Contrast-Collar Jacket",
+    "names": {
+      "en": "Men's Suede Contrast-Collar Jacket",
+      "de": "Wildlederjacke mit Kontrastkragen für Herren",
+      "fr": "Blouson en daim à col contrastant pour homme",
+      "it": "Giacca in suede con collo a contrasto da uomo",
+      "es": "Chaqueta de ante con cuello en contraste de hombre"
+    },
+    "members": [
+      {
+        "slug": "mens-tan-textured-collar-leather-bomber-jacket",
+        "colour": "Tan / Cream Collar"
+      },
+      {
+        "slug": "mens-brown-textured-collar-leather-bomber-jacket",
+        "colour": "Brown / Cream Collar"
+      },
+      {
+        "slug": "mens-black-textured-collar-leather-bomber-jacket",
+        "colour": "Black / Cream Collar"
+      },
+      {
+        "slug": "mens-grey-textured-collar-leather-bomber-jacket",
+        "colour": "Grey / Cream Collar"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-cape-shoulder-belted-leather-jacket",
+    "name": "Women's Cape-Shoulder Belted Leather Jacket",
+    "names": {
+      "en": "Women's Cape-Shoulder Belted Leather Jacket",
+      "de": "Lederjacke mit Gürtel und Cape-Schultern für Damen",
+      "fr": "Veste en cuir ceinturée à épaules cape pour femme",
+      "it": "Giacca in pelle con cintura e spalle a mantella da donna",
+      "es": "Chaqueta de cuero con cinturón y hombros de capa de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-cape-shoulder-belted-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-red-pointed-hem-belted-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-brown-layered-shoulder-belted-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-burgundy-curved-hem-belted-leather-jacket",
+        "colour": "Burgundy"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-panelled-cropped-zip-leather-jacket",
+    "name": "Women's Collared Cropped Leather Zip Jacket",
+    "names": {
+      "en": "Women's Collared Cropped Leather Zip Jacket",
+      "de": "Kurze Lederjacke mit Kragen für Damen",
+      "fr": "Veste courte zippée en cuir à col pour femme",
+      "it": "Giacca corta in pelle con collo e zip da donna",
+      "es": "Chaqueta corta de cuero con cuello y cremallera de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-panelled-cropped-zip-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-shirt-collar-cropped-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-burgundy-contour-seam-cropped-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-red-short-cut-zip-leather-jacket",
+        "colour": "Red"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-slim-fur-collar-leather-jacket",
+    "name": "Women's Fur-Style Collar Slim Leather Jacket",
+    "names": {
+      "en": "Women's Fur-Style Collar Slim Leather Jacket",
+      "de": "Schmale Lederjacke mit Felloptik-Kragen für Damen",
+      "fr": "Veste cintrée en cuir à col effet fourrure pour femme",
+      "it": "Giacca slim in pelle con collo effetto pelliccia da donna",
+      "es": "Chaqueta entallada de cuero con cuello de efecto pelo de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-burgundy-slim-fur-collar-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-pink-slim-fur-collar-leather-jacket",
+        "colour": "Pink"
+      },
+      {
+        "slug": "womens-tan-slim-fur-collar-leather-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "womens-brown-slim-fur-collar-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-black-slim-fur-collar-leather-jacket",
+        "colour": "Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-cream-trim-zip-pocket-leather-jacket",
+    "name": "Women's Cream-Trim Zip-Pocket Leather Jacket",
+    "names": {
+      "en": "Women's Cream-Trim Zip-Pocket Leather Jacket",
+      "de": "Lederjacke mit cremefarbenem Besatz und Reißverschlusstaschen für Damen",
+      "fr": "Veste en cuir à bordures crème et poches zippées pour femme",
+      "it": "Giacca in pelle con bordi crema e tasche con zip da donna",
+      "es": "Chaqueta de cuero con ribetes crema y bolsillos con cremallera de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-cream-trim-zip-pocket-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-tan-cream-trim-zip-pocket-leather-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "womens-cognac-cream-trim-zip-pocket-leather-jacket",
+        "colour": "Cognac"
+      },
+      {
+        "slug": "womens-burgundy-cream-trim-zip-pocket-leather-jacket",
+        "colour": "Burgundy"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-belted-fur-hood-leather-coat",
+    "name": "Women's Fur-Style Trim Hooded Belted Leather Coat",
+    "names": {
+      "en": "Women's Fur-Style Trim Hooded Belted Leather Coat",
+      "de": "Leder-Mantel mit Kapuze, Gürtel und Felloptik-Besatz für Damen",
+      "fr": "Manteau en cuir ceinturé à capuche et bordures effet fourrure pour femme",
+      "it": "Cappotto in pelle con cappuccio, cintura e bordi effetto pelliccia da donna",
+      "es": "Abrigo de cuero con capucha, cinturón y ribetes de efecto pelo de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-belted-fur-hood-leather-coat",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-belted-fur-hood-leather-coat",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-tan-belted-fur-hood-leather-coat",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-contrast-fur-sleeve-leather-jacket",
+    "name": "Women's Contrast Fur-Style Sleeve Leather Jacket",
+    "names": {
+      "en": "Women's Contrast Fur-Style Sleeve Leather Jacket",
+      "de": "Lederjacke mit Kontrastärmeln in Felloptik für Damen",
+      "fr": "Veste en cuir à manches contrastantes effet fourrure pour femme",
+      "it": "Giacca in pelle con maniche a contrasto effetto pelliccia da donna",
+      "es": "Chaqueta de cuero con mangas en contraste de efecto pelo de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-contrast-fur-sleeve-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-burgundy-contrast-fur-sleeve-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-brown-contrast-fur-sleeve-leather-jacket",
+        "colour": "Brown"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-cream-lapel-leather-coat",
+    "name": "Women's Cream-Trim Leather Coat",
+    "names": {
+      "en": "Women's Cream-Trim Leather Coat",
+      "de": "Ledermantel mit cremefarbenem Besatz für Damen",
+      "fr": "Manteau en cuir à bordures crème pour femme",
+      "it": "Cappotto in pelle con bordi crema da donna",
+      "es": "Abrigo de cuero con ribetes crema de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-cream-lapel-leather-coat",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-tan-cream-trim-leather-coat",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-fur-collar-panelled-leather-coat",
+    "name": "Women's Fur-Style Trim Leather Coat",
+    "names": {
+      "en": "Women's Fur-Style Trim Leather Coat",
+      "de": "Ledermantel mit Felloptik-Besatz für Damen",
+      "fr": "Manteau en cuir à bordures effet fourrure pour femme",
+      "it": "Cappotto in pelle con bordi effetto pelliccia da donna",
+      "es": "Abrigo de cuero con ribetes de efecto pelo de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-fur-collar-panelled-leather-coat",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-double-breasted-fur-lapel-leather-coat",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-tan-black-trim-panel-back-leather-coat",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-tab-collar-gathered-hem-leather-jacket",
+    "name": "Women's Tab-Collar Leather Jacket",
+    "names": {
+      "en": "Women's Tab-Collar Leather Jacket",
+      "de": "Lederjacke mit Riegelkragen für Damen",
+      "fr": "Veste en cuir à col à patte pour femme",
+      "it": "Giacca in pelle con collo a linguetta da donna",
+      "es": "Chaqueta de cuero con cuello de trabilla de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-tab-collar-gathered-hem-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-red-tab-collar-gathered-hem-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-burgundy-tab-collar-gathered-hem-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-brown-tab-collar-gathered-hem-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-pink-tab-collar-gathered-hem-leather-jacket",
+        "colour": "Pink"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-gathered-waist-peplum-leather-jacket",
+    "name": "Women's Gathered-Waist Leather Peplum Jacket",
+    "names": {
+      "en": "Women's Gathered-Waist Leather Peplum Jacket",
+      "de": "Lederjacke mit geraffter Taille und Schößchen für Damen",
+      "fr": "Veste en cuir à basque et taille froncée pour femme",
+      "it": "Giacca in pelle con baschina e vita arricciata da donna",
+      "es": "Chaqueta de cuero con peplum y cintura fruncida de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-tan-gathered-waist-peplum-leather-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "womens-red-gathered-waist-peplum-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-brown-gathered-waist-peplum-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-black-gathered-waist-peplum-leather-jacket",
+        "colour": "Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-rib-cuff-zip-bomber-leather-jacket",
+    "name": "Women's Zip-Front Leather Bomber Jacket",
+    "names": {
+      "en": "Women's Zip-Front Leather Bomber Jacket",
+      "de": "Leder-Bomberjacke mit Reißverschluss für Damen",
+      "fr": "Bomber en cuir zippé pour femme",
+      "it": "Bomber in pelle con zip da donna",
+      "es": "Chaqueta bomber de cuero con cremallera de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-burgundy-rib-cuff-zip-bomber-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-black-rib-cuff-zip-bomber-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-rib-cuff-zip-bomber-leather-jacket",
+        "colour": "Brown"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-contour-panel-stand-collar-leather-jacket",
+    "name": "Women's Contour-Panel Leather Zip Jacket",
+    "names": {
+      "en": "Women's Contour-Panel Leather Zip Jacket",
+      "de": "Lederjacke mit Kontureinsätzen für Damen",
+      "fr": "Veste zippée en cuir à panneaux galbants pour femme",
+      "it": "Giacca in pelle con pannelli sagomati e zip da donna",
+      "es": "Chaqueta de cuero con paneles contorneados y cremallera de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-contour-panel-stand-collar-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-contour-panel-stand-collar-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-red-contour-panel-stand-collar-leather-jacket",
+        "colour": "Red"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-drawstring-waist-hooded-leather-jacket",
+    "name": "Women's Drawstring-Waist Hooded Leather Jacket",
+    "names": {
+      "en": "Women's Drawstring-Waist Hooded Leather Jacket",
+      "de": "Lederjacke mit Kapuze und Taillenkordelzug für Damen",
+      "fr": "Veste en cuir à capuche et taille à cordon pour femme",
+      "it": "Giacca in pelle con cappuccio e coulisse in vita da donna",
+      "es": "Chaqueta de cuero con capucha y cordón en la cintura de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-drawstring-waist-hooded-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-burgundy-drawstring-waist-hooded-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-brown-drawstring-waist-hooded-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-tan-drawstring-waist-hooded-leather-jacket",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-quilt-panel-biker-leather-jacket",
+    "name": "Women's Quilt-Panel Leather Biker Jacket",
+    "names": {
+      "en": "Women's Quilt-Panel Leather Biker Jacket",
+      "de": "Leder-Bikerjacke mit Steppeinsätzen für Damen",
+      "fr": "Veste biker en cuir à panneaux matelassés pour femme",
+      "it": "Giacca biker in pelle con pannelli trapuntati da donna",
+      "es": "Chaqueta motera de cuero con paneles acolchados de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-quilt-panel-biker-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-quilt-panel-biker-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-red-quilt-panel-biker-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-burgundy-quilt-panel-biker-leather-jacket",
+        "colour": "Burgundy"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-red-gothic-pointed-tail-leather-coat",
+    "name": "Women's Gothic Hooded Leather Tail Coat",
+    "names": {
+      "en": "Women's Gothic Hooded Leather Tail Coat",
+      "de": "Gothischer Leder-Frackmantel mit Kapuze für Damen",
+      "fr": "Manteau gothique en cuir à capuche et pans longs pour femme",
+      "it": "Cappotto gotico in pelle con cappuccio e code da donna",
+      "es": "Abrigo gótico de cuero con capucha y faldones de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-red-gothic-pointed-tail-leather-coat",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-burgundy-gothic-pointed-tail-leather-coat",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-brown-gothic-pointed-tail-leather-coat",
+        "colour": "Brown"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-hooded-belted-frock-leather-coat",
+    "name": "Women's Hooded Belted Leather Frock Coat",
+    "names": {
+      "en": "Women's Hooded Belted Leather Frock Coat",
+      "de": "Leder-Gehrock mit Kapuze und Gürtel für Damen",
+      "fr": "Redingote en cuir à capuche et ceinture pour femme",
+      "it": "Redingote in pelle con cappuccio e cintura da donna",
+      "es": "Levita de cuero con capucha y cinturón de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-hooded-belted-frock-leather-coat",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-hooded-belted-frock-leather-coat",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-burgundy-hooded-belted-frock-leather-coat",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-tan-hooded-belted-frock-leather-coat",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-red-black-contrast-panel-motorcycle-leather-jacket",
+    "name": "Women's Contrast-Panel Motorcycle-Style Leather Jacket",
+    "names": {
+      "en": "Women's Contrast-Panel Motorcycle-Style Leather Jacket",
+      "de": "Lederjacke im Motorradstil mit Kontrasteinsätzen für Damen",
+      "fr": "Veste en cuir style moto à panneaux contrastants pour femme",
+      "it": "Giacca in pelle stile moto con pannelli a contrasto da donna",
+      "es": "Chaqueta de cuero estilo moto con paneles en contraste de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-red-black-contrast-panel-motorcycle-leather-jacket",
+        "colour": "Red / Black"
+      },
+      {
+        "slug": "womens-yellow-black-contrast-panel-motorcycle-leather-jacket",
+        "colour": "Yellow / Black"
+      },
+      {
+        "slug": "womens-orange-black-contrast-panel-motorcycle-leather-jacket",
+        "colour": "Orange / Black"
+      },
+      {
+        "slug": "womens-brown-black-contrast-panel-motorcycle-leather-jacket",
+        "colour": "Brown / Black"
+      },
+      {
+        "slug": "womens-white-black-contrast-panel-motorcycle-leather-jacket",
+        "colour": "White / Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-twin-stripe-motorcycle-leather-jacket",
+    "name": "Women's Twin-Stripe Motorcycle-Style Leather Jacket",
+    "names": {
+      "en": "Women's Twin-Stripe Motorcycle-Style Leather Jacket",
+      "de": "Lederjacke im Motorradstil mit Doppelstreifen für Damen",
+      "fr": "Veste en cuir style moto à doubles bandes pour femme",
+      "it": "Giacca in pelle stile moto a doppia striscia da donna",
+      "es": "Chaqueta de cuero estilo moto con doble franja de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-twin-stripe-motorcycle-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-twin-stripe-motorcycle-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-red-twin-stripe-motorcycle-leather-jacket",
+        "colour": "Red"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-quilt-shoulder-suede-leather-jacket",
+    "name": "Women's Quilt-Shoulder Suede Jacket",
+    "names": {
+      "en": "Women's Quilt-Shoulder Suede Jacket",
+      "de": "Wildlederjacke mit gesteppten Schultern für Damen",
+      "fr": "Veste en daim à épaules matelassées pour femme",
+      "it": "Giacca in suede con spalle trapuntate da donna",
+      "es": "Chaqueta de ante con hombros acolchados de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-tan-quilt-shoulder-suede-leather-jacket",
+        "colour": "Tan"
+      },
+      {
+        "slug": "womens-black-quilt-shoulder-suede-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-grey-quilt-shoulder-suede-leather-jacket",
+        "colour": "Grey"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-white-contour-stripe-motorcycle-leather-jacket",
+    "name": "Women's Contour-Stripe Motorcycle-Style Jacket",
+    "names": {
+      "en": "Women's Contour-Stripe Motorcycle-Style Jacket",
+      "de": "Jacke im Motorradstil mit Konturstreifen für Damen",
+      "fr": "Veste style moto à bandes profilées pour femme",
+      "it": "Giacca stile moto con strisce sagomate da donna",
+      "es": "Chaqueta estilo moto con franjas contorneadas de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-white-contour-stripe-motorcycle-leather-jacket",
+        "colour": "Black / White"
+      },
+      {
+        "slug": "womens-black-red-contour-stripe-motorcycle-leather-jacket",
+        "colour": "Black / Red"
+      },
+      {
+        "slug": "womens-black-yellow-contour-stripe-motorcycle-leather-jacket",
+        "colour": "Black / Yellow"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-waist-seam-zip-peplum-leather-top",
+    "name": "Women's Waist-Seam Zip Leather Top",
+    "names": {
+      "en": "Women's Waist-Seam Zip Leather Top",
+      "de": "Leder-Top mit Taillennaht und Reißverschluss für Damen",
+      "fr": "Haut zippé en cuir à couture à la taille pour femme",
+      "it": "Top in pelle con zip e cucitura in vita da donna",
+      "es": "Top de cuero con cremallera y costura en la cintura de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-burgundy-waist-seam-zip-peplum-leather-top",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-black-waist-seam-zip-peplum-leather-top",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-red-waist-seam-zip-peplum-leather-top",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-brown-waist-seam-zip-peplum-leather-top",
+        "colour": "Brown"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-round-neck-leather-jacket",
+    "name": "Women's Round-Neck Leather Jacket",
+    "names": {
+      "en": "Women's Round-Neck Leather Jacket",
+      "de": "Lederjacke mit Rundhalsausschnitt für Damen",
+      "fr": "Veste en cuir à col rond pour femme",
+      "it": "Giacca in pelle con scollo rotondo da donna",
+      "es": "Chaqueta de cuero con cuello redondo de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-round-neck-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-round-neck-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-burgundy-round-neck-leather-jacket",
+        "colour": "Burgundy"
+      },
+      {
+        "slug": "womens-red-round-neck-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-tan-round-neck-leather-jacket",
+        "colour": "Tan"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-spread-collar-leather-jacket",
+    "name": "Women's Spread-Collar Leather Jacket",
+    "names": {
+      "en": "Women's Spread-Collar Leather Jacket",
+      "de": "Lederjacke mit breitem Kragen für Damen",
+      "fr": "Veste en cuir à col évasé pour femme",
+      "it": "Giacca in pelle con collo aperto da donna",
+      "es": "Chaqueta de cuero con cuello abierto de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-brown-spread-collar-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-red-spread-collar-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-black-spread-collar-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-pink-spread-collar-leather-jacket",
+        "colour": "Pink"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-collared-zipper-leather-jacket",
+    "name": "Women's Collared Zip Leather Jacket",
+    "names": {
+      "en": "Women's Collared Zip Leather Jacket",
+      "de": "Lederjacke mit Kragen und Reißverschluss für Damen",
+      "fr": "Veste zippée en cuir à col pour femme",
+      "it": "Giacca in pelle con collo e zip da donna",
+      "es": "Chaqueta de cuero con cuello y cremallera de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-red-collared-zipper-leather-jacket",
+        "colour": "Red"
+      },
+      {
+        "slug": "womens-brown-collared-zipper-leather-jacket",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-black-collared-zipper-leather-jacket",
+        "colour": "Black"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-longline-slim-leather-coat",
+    "name": "Women's Longline Slim Leather Coat",
+    "names": {
+      "en": "Women's Longline Slim Leather Coat",
+      "de": "Langer schmaler Ledermantel für Damen",
+      "fr": "Manteau long cintré en cuir pour femme",
+      "it": "Cappotto lungo slim in pelle da donna",
+      "es": "Abrigo largo entallado de cuero de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-black-longline-slim-leather-coat",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-brown-longline-slim-leather-coat",
+        "colour": "Brown"
+      },
+      {
+        "slug": "womens-red-longline-slim-leather-coat",
+        "colour": "Red"
+      }
+    ]
+  },
+  {
+    "parentSlug": "womens-black-cat-ear-hood-leather-jacket",
+    "name": "Women's Cat-Ear Hood Leather Jacket",
+    "names": {
+      "en": "Women's Cat-Ear Hood Leather Jacket",
+      "de": "Lederjacke mit Katzenohren-Kapuze für Damen",
+      "fr": "Veste en cuir à capuche à oreilles de chat pour femme",
+      "it": "Giacca in pelle con cappuccio con orecchie da gatto da donna",
+      "es": "Chaqueta de cuero con capucha con orejas de gato de mujer"
+    },
+    "members": [
+      {
+        "slug": "womens-pink-cat-ear-hood-leather-jacket",
+        "colour": "Pink"
+      },
+      {
+        "slug": "womens-black-cat-ear-hood-leather-jacket",
+        "colour": "Black"
+      },
+      {
+        "slug": "womens-white-cat-ear-hood-leather-jacket",
+        "colour": "White"
+      }
+    ]
+  },
+  {
+    "parentSlug": "rider-gloves-carbon-white",
+    "name": "Leather Motorcycle Gloves with Carbon Knuckles",
+    "names": {
+      "en": "Leather Motorcycle Gloves with Carbon Knuckles",
+      "de": "Leder-Motorradhandschuhe mit Carbon-Knöchelschutz",
+      "fr": "Gants moto en cuir avec protections des articulations en carbone",
+      "it": "Guanti da moto in pelle con protezioni delle nocche in carbonio",
+      "es": "Guantes de moto de cuero con protección de nudillos de carbono"
+    },
+    "members": [
+      {
+        "slug": "rider-gloves-carbon-white",
+        "colour": "White/Noir"
+      },
+      {
+        "slug": "rider-gloves-carbon-noir",
+        "colour": "Black"
+      }
+    ]
+  }
+]

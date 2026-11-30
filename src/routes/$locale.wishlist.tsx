@@ -1,4 +1,5 @@
 import { getStorefrontProducts } from "@/lib/storefront-products";
+import { parentProductSlug } from "@/lib/product-colour-families";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useShop } from "@/store/shop";
 import { type Product } from "@/data/products";
@@ -32,7 +33,8 @@ function WishlistPage() {
   const { locale } = Route.useParams() as { locale: Locale };
   const wishlist = useShop((s) => s.wishlist);
   const products = Route.useLoaderData() as Product[];
-  const rawItems = products.filter((p) => wishlist.includes(p.slug));
+  const savedParents = new Set(wishlist.map(parentProductSlug));
+  const rawItems = products.filter((p) => savedParents.has(p.slug));
   const items = rawItems.map((p) => getLocalizedProduct(p, locale));
 
   const shopLink = getLocalizedLink("/shop", locale);

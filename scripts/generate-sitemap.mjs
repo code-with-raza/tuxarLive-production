@@ -95,6 +95,8 @@ const productTypesSource = await readFile(
 );
 
 const products = parseLocaleMap(i18nSource, "PRODUCT_SLUG_MAP");
+const colourFamilies = JSON.parse(await readFile(path.join(projectRoot, "src/data/product-colour-families.json"), "utf8"));
+const colourChildren = new Set(colourFamilies.flatMap(family => family.members.filter(member => member.slug !== family.parentSlug).map(member => member.slug)));
 const localeDictionaries = Object.fromEntries(await Promise.all(locales.map(async locale => [locale, JSON.parse(await readFile(path.join(projectRoot, `src/i18n/locales/${locale}.json`), 'utf8'))])));
 const approvedCatalogue = JSON.parse(await readFile(path.join(projectRoot, "src/data/products/approved-catalogue.json"), "utf8"));
 const approvedWomensCatalogue = JSON.parse(await readFile(path.join(projectRoot, "src/data/products/approved-womens-catalogue.json"), "utf8"));
@@ -163,6 +165,7 @@ const groups = staticPaths.map((suffix) =>
 );
 
 for (const product of products) {
+  if (colourChildren.has(product.canonical)) continue;
   groups.push(
     localizedGroup(
       Object.fromEntries(

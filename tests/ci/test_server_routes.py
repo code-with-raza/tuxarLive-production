@@ -44,6 +44,13 @@ class ServerRouteTests(unittest.TestCase):
         result = subprocess.run([PHP, "-r", code], capture_output=True, text=True, timeout=15, check=True)
         self.assertEqual(json.loads(result.stdout), [404, 404, 200])
 
+    def test_colour_redirects_require_both_source_and_parent_to_be_published(self):
+        code = "require " + json.dumps(str(ROUTER)) + ";"
+        code += "$routes=['paths'=>[],'productColourRedirects'=>['/en/product/tan'=>['parentSlug'=>'parent','sourceSlug'=>'tan','target'=>'/en/product/parent?color=Tan']]];"
+        code += "echo json_encode([tuxar_route_status('/en/product/tan',$routes,fn()=>404,fn()=>200),tuxar_route_status('/en/product/tan',$routes,fn()=>404,fn($slug)=>$slug==='parent'?404:200),tuxar_route_status('/en/product/tan',$routes,fn()=>404,fn($slug)=>$slug==='tan'?404:200),tuxar_route_status('/en/product/tan',$routes,fn()=>404,fn()=>503)]);"
+        result = subprocess.run([PHP, "-r", code], capture_output=True, text=True, timeout=15, check=True)
+        self.assertEqual(json.loads(result.stdout), [301, 404, 404, 503])
+
     def test_prerendered_cards_remove_unpublished_content_and_fail_closed(self):
         html = '<article data-publication-product="available"><h3>Available</h3></article><article data-publication-product="archived"><h3>Archived</h3></article><article data-publication-blog="en:removed"><h3>Removed</h3></article><p>Unrelated content</p>'
         code = "require " + json.dumps(str(ROUTER)) + ";$html=" + json.dumps(html) + ";"

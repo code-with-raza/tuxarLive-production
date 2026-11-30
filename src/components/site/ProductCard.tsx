@@ -22,7 +22,7 @@ export function ProductCard({
   const p = getLocalizedProduct(rawProduct,locale);
   const discount = productDiscount(p.priceGBP, p.comparePriceGBP);
   const toggleWish = useShop((s) => s.toggleWish);
-  const isWished = useShop((s) => s.wishlist.includes(p.slug));
+  const isWished = useShop((s) => s.wishlist.includes(p.slug) || Boolean(p.colourOptions?.some(option => s.wishlist.includes(option.slug))));
 
   const cardImage = (url: string, width: number, height: number) => p.category === "leather-bags"
     ? bagImageUrl(url, width, height)

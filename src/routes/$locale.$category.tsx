@@ -11,6 +11,7 @@ import { CATEGORY_CHILDREN } from "@/lib/catalogCategories";
 import { LOCAL_JACKET_PRODUCTS } from "@/lib/local-catalogue";
 import { getAudienceCollection, isProductForAudience } from "@/lib/product-audience";
 import { previewCollection } from "@/lib/catalogue-preview-edits";
+import { groupColourProducts } from "@/lib/product-colour-families";
 export const Route = createFileRoute("/$locale/$category")({
   beforeLoad: ({ params }) => {
     // Old women's direct category links lead to the same canonical collection.
@@ -76,7 +77,7 @@ function DynamicCategory() {
           .in("category", CATEGORY_CHILDREN[category] ?? [category])
           .eq("status", "active");
         setProducts(
-          [...LOCAL_JACKET_PRODUCTS.filter((draft) => (CATEGORY_CHILDREN[category] ?? [category]).includes(draft.category)
+          groupColourProducts([...LOCAL_JACKET_PRODUCTS.filter((draft) => (CATEGORY_CHILDREN[category] ?? [category]).includes(draft.category)
             || draft.collections?.includes(draftCollection?.slug ?? category)
             || (draftCollection?.sourceCollection && draft.collections?.includes(draftCollection.sourceCollection))), ...(data ?? []).map((r: any) => {
             const base = PRODUCTS.find((p) => p.slug === r.slug);
@@ -96,11 +97,11 @@ function DynamicCategory() {
               currency: "GBP",
               image: base?.image ?? images[0] ?? "",
               gallery: base?.gallery?.length ? base.gallery : images,
-              colors: [
+              colors: variants.length ? [
                 ...new Map(
                   variants.map((v: any) => [v.color, { name: v.color, hex: v.color_hex }]),
                 ).values(),
-              ],
+              ] : (base?.colors ?? []),
               sizes: [...new Set(variants.map((v: any) => v.size))],
               material: r.material,
               weight: r.weight,
@@ -109,7 +110,7 @@ function DynamicCategory() {
               reviewCount: base?.reviewCount ?? 0,
               inStock: variants.some((v: any) => v.stock > 0),
             } as Product;
-          })].filter((product) => isProductForAudience(product, inferredAudience)),
+          })].filter((product) => isProductForAudience(product, inferredAudience))),
         );
       }
       setLoading(false);

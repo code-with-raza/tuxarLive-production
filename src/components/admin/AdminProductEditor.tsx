@@ -7,6 +7,8 @@ import { AdminMediaManager } from "@/components/admin/AdminMediaManager";
 import { PreviewProductEditor } from "@/components/admin/PreviewCatalogueEditors";
 import { getProductAsset } from "@/assets";
 import { categoryLabel } from "@/lib/catalogCategories";
+import { colourFamily } from "@/lib/product-colour-families";
+import { AdminColourFamilyMedia } from "./AdminColourFamilyMedia";
 
 type Variant = {
   id: string;
@@ -273,7 +275,8 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                 </label>
               </div>
             </section>
-            <section className="bg-background border p-6">
+            {colourFamily(product.slug) && <AdminColourFamilyMedia key={product.slug} slug={product.slug} locale={locale}/>}
+            {!colourFamily(product.slug) && <section className="bg-background border p-6">
               <div className="mb-4">
                 <h2 className="font-display text-2xl">Media</h2>
               </div>
@@ -319,7 +322,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
               ) : (
                 <p className="text-sm text-muted-foreground">No images uploaded.</p>
               )}
-            </section>
+            </section>}
             <section className="bg-background border p-6">
               <div className="flex justify-between mb-4">
                 <div>

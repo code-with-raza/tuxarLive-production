@@ -2,6 +2,13 @@
 declare(strict_types=1);
 
 function tuxar_route_status(string $path, array $routes, callable $published, ?callable $product = null): int {
+    if ($product && isset($routes['productColourRedirects'][$path])) {
+        $redirect = $routes['productColourRedirects'][$path];
+        $parent = $product($redirect['parentSlug']);
+        if ($parent !== 200) return $parent;
+        $source = $product($redirect['sourceSlug']);
+        return $source === 200 ? 301 : $source;
+    }
     if (preg_match('~^/(?:(en|de|fr|it|es)/)?blog/([a-z0-9]+(?:-[a-z0-9]+)*)$~D', $path, $match)) {
         return $published($match[1] ?: 'en', $match[2]);
     }
@@ -93,6 +100,15 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: private, no-store');
+    if ($status === 301 && isset($routes['productColourRedirects'][$path])) {
+        $target = $routes['productColourRedirects'][$path]['target'];
+        $targetPath = (string)parse_url($target, PHP_URL_PATH);
+        if (!preg_match('~^/(en|de|fr|it|es)/product/[a-z0-9-]+$~D', $targetPath)) { http_response_code(503); exit; }
+        parse_str((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY), $originalQuery);
+        parse_str((string)parse_url($target, PHP_URL_QUERY), $colourQuery);
+        header('Location: '.$targetPath.'?'.http_build_query(array_merge($originalQuery, $colourQuery)));
+        exit;
+    }
     if ($status === 200) {
         // Use only a manifest-approved path; never read a request-derived arbitrary file.
         $prerender = __DIR__ . '/prerender-pages' . $path . '/index.html';

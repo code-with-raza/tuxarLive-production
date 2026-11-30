@@ -4,6 +4,8 @@ export interface ProductVariantStock {
   color_hex: string;
   stock: number;
   active: boolean;
+  sourceSlug?: string;
+  priceGBP?: number;
 }
 
 /** Invalid or unavailable inventory is unknown, never zero stock. */
@@ -23,6 +25,8 @@ export function basketQuantity(rows: ProductVariantStock[], size: string, color:
 
 export function initialInventorySelection(rows: ProductVariantStock[], requestedSize?: string | null, requestedColor?: string | null) {
   return rows.find(row => row.active && row.size === requestedSize && row.color === requestedColor)
+    ?? rows.find(row => row.active && row.color === requestedColor && row.stock > 0)
+    ?? rows.find(row => row.active && row.color === requestedColor)
     ?? rows.find(row => row.active && row.stock > 0) ?? rows.find(row => row.active);
 }
 
@@ -33,7 +37,7 @@ export function inventoryOffers(rows: ProductVariantStock[], price: number, curr
     variantUrl.searchParams.set("color", row.color);
     return {
       "@type": "Offer", name: `${row.color} / ${row.size}`,
-      price, priceCurrency: currency, itemCondition: "https://schema.org/NewCondition",
+      price: row.priceGBP ?? price, priceCurrency: currency, itemCondition: "https://schema.org/NewCondition",
       availability: `https://schema.org/${row.stock > 0 ? "InStock" : "OutOfStock"}`,
       url: variantUrl.href,
     };

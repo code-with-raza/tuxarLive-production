@@ -27,7 +27,9 @@ flowchart LR
 | Collection name / descriptions / SEO | `AdminCategoryEditor.tsx`, `src/lib/collection-content.ts`, `storefront-collection-content.ts`, `$locale.collections.$slug.tsx` |
 | Prices / publication | `src/lib/storefront-products.ts`, `AdminProductEditor.tsx` |
 | Variant stock / buying controls | `src/lib/product-inventory.ts`, `$locale.product.$slug.tsx`, `src/hooks/useCartInventory.ts` |
+| Parent products / colour-specific galleries | `src/data/product-colour-families.json`, `src/lib/product-colour-families.ts`, `src/lib/product-colour-images.ts`, `AdminColourFamilyMedia.tsx`; 48 design families (47 Men/Women jacket groups plus the gloves) use labelled swatches and bounded responsive-image warming; `src/lib/local-catalogue.ts` excludes approved men and women from single-colour draft overrides; public cards collapse to a parent while original colour SKUs, live prices and stock remain authoritative. Old colour URLs redirect through the release route manifest. |
 | Checkout validation | `supabase/functions/create-checkout-session`, `create-cod-order` |
+| Men's local preview / direct category cards | `src/lib/local-catalogue.ts` excludes approved men and women from draft overrides; `src/routes/$locale.$category.tsx` applies the shared parent grouping to direct category lists. Verify development as well as compiled previews. |
 | Header / currency / footer | `src/components/site/Header.tsx`, `Footer.tsx` |
 | USD conversion / secure rate quotes | `src/lib/market.ts`, `supabase/functions/usd-rate`, `_shared/usd-money.ts`, `_shared/usd-quote.ts`, `create-checkout-session`, migration `202611250001_usd_checkout.sql` |
 | Banner editing | `AdminBannerEditor.tsx`, `AdminHomepageBanner.tsx`, homepage-slides helpers |

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { parentProductSlug } from "@/lib/product-colour-families";
 
 export interface CartItem {
   slug: string;
@@ -59,11 +60,11 @@ export const useShop = create<ShopState>()(
       }),
       toggleWish: (slug) =>
         set((s) => ({
-          wishlist: s.wishlist.includes(slug)
-            ? s.wishlist.filter((x) => x !== slug)
-            : [...s.wishlist, slug],
+          wishlist: s.wishlist.some(saved => parentProductSlug(saved) === parentProductSlug(slug))
+            ? s.wishlist.filter(saved => parentProductSlug(saved) !== parentProductSlug(slug))
+            : [...s.wishlist, parentProductSlug(slug)],
         })),
-      isWished: (slug) => get().wishlist.includes(slug),
+      isWished: (slug) => get().wishlist.some(saved => parentProductSlug(saved) === parentProductSlug(slug)),
     }),
     {
       name: "tuxar-shop",

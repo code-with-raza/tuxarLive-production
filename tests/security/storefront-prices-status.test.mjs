@@ -16,7 +16,7 @@ async function evaluate(file, modules, env={DEV:false,SSR:false}) {
 async function catalogue() {
  let rows=[],error=null,calls=[];
  const query={select(value){calls.push(['select',value]);return this},eq(...args){calls.push(['eq',...args]);return this},order(){return this},range(from,to){this.from=from;this.to=to;calls.push(['range',from,to]);return this},async abortSignal(){return {data:rows.slice(this.from,this.to+1),error}}};
- const api=await evaluate('src/lib/storefront-products.ts',{'@/data/products':{PRODUCTS:fixtures},'@/lib/supabase':{isSupabaseConfigured:()=>true,publicSupabase:{from:()=>query},supabase:{from(){throw Error('Public prices must not use an authenticated client')}}}});
+ const api=await evaluate('src/lib/storefront-products.ts',{'./product-colour-families':{groupColourProducts:products=>products},'@/data/products':{PRODUCTS:fixtures},'@/lib/supabase':{isSupabaseConfigured:()=>true,publicSupabase:{from:()=>query},supabase:{from(){throw Error('Public prices must not use an authenticated client')}}}});
  return {api,calls,setRows(value){rows=value},setError(value){error=value}};
 }
 const row=(product,status='active',price=13899,previous=17014)=>({slug:product.slug,status,price_pence:price,compare_price_pence:previous});
@@ -125,7 +125,7 @@ test('release sitemap and prerender selection omit inactive products and empty c
 });
 
 test('adding the same variant again replaces its saved price and recalculates the bag total',async()=>{
- const {useShop,cartTotalGBP}=await import('../../src/store/shop.ts');
+ const {useShop,cartTotalGBP}=await evaluate('src/store/shop.ts',{'zustand':require('zustand'),'zustand/middleware':require('zustand/middleware'),'@/lib/product-colour-families':{parentProductSlug:slug=>slug}});
  const saved=useShop.getState().cart;
  useShop.setState({cart:[]});
  try{

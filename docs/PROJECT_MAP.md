@@ -1,6 +1,45 @@
 # Tuxar task map
 
 ```mermaid
+flowchart TD
+  Browser --> Root[React entry and locale layout]
+  Root --> Storefront[Home, shop, collections, sales and products]
+  Root --> Journal[Journal and information pages]
+  Root --> Account[Authentication, profile, wishlist and orders]
+  Root --> Admin[Admin editors and catalogue tools]
+  Root --> Consent[Cookie settings and tracking]
+  Storefront --> Catalog[Catalogue, localized copy and live inventory]
+  Storefront --> Money[Currency preference, rates and price formatting]
+  Storefront --> Basket[Basket and checkout]
+  Money --> Basket
+  Basket --> Edge[Supabase Edge Functions]
+  Edge --> Payments[Stripe and order verification]
+  Edge --> DB[(Supabase database and policies)]
+  Admin --> DB
+  Catalog --> DB
+  Catalog --> Media[Cloudinary galleries]
+  Journal --> DB
+  Account --> DB
+  GitHub[GitHub Actions] --> Build[Vite, sitemap and route snapshots]
+  Build --> Hosting[LiteSpeed, PHP router and FTPS publisher]
+  Hosting --> Browser
+```
+
+| Area | First files to inspect |
+|---|---|
+| App entry and layout | `src/main.tsx`, `src/routes/__root.tsx`, `src/routes/$locale.tsx`, `src/styles.css` |
+| Homepage and media | `src/routes/$locale.index.tsx`, `src/lib/homepage-slides.ts`, `src/lib/cloudinary.ts` |
+| Shop, sales and categories | `src/routes/$locale.shop.tsx`, `$locale.sales.tsx`, `$locale.$category.tsx`, `src/components/site/ProductCard.tsx` |
+| Public URL and language mappings | `src/i18n/i18n.ts`, `src/i18n/locales/`, `src/i18n/preferred-locale.ts` |
+| Basket and payment display | `src/store/shop.ts`, `src/routes/$locale.cart.tsx`, `$locale.checkout.tsx`, `src/lib/market.ts` |
+| Orders and payments | `supabase/functions/create-checkout-session/`, `create-cod-order/`, `verify-checkout-session/`, `stripe-webhook/`, `src/lib/order-money.ts` |
+| Account and admin entry | `src/routes/$locale.account.tsx`, `$locale.admin.tsx`, `src/components/admin/`, `src/lib/supabase.ts` |
+| Consent and analytics | `src/lib/cookie-preferences.ts`, `src/lib/analytics.ts`, `src/lib/happierleads.ts`, `src/lib/rb2b.ts`, `src/lib/leadfeeder.ts` |
+| Database permissions and deploy checks | `supabase/migrations/`, `supabase/functions/_shared/`, `tests/security/`, `tests/ci/` |
+
+The graph maps feature entry points. Start with the matching row, then follow its imports or the relevant database function. Generated route trees, HTML snapshots and build output are rebuilt from source.
+
+```mermaid
 flowchart LR
   Admin[Admin editors] --> DB[(Supabase with RLS)]
   DB --> Public[Public route loaders]
@@ -31,7 +70,7 @@ flowchart LR
 | Checkout validation | `supabase/functions/create-checkout-session`, `create-cod-order` |
 | Men's local preview / direct category cards | `src/lib/local-catalogue.ts` excludes approved men and women from draft overrides; `src/routes/$locale.$category.tsx` applies the shared parent grouping to direct category lists. Verify development as well as compiled previews. |
 | Header / currency / footer | `src/components/site/Header.tsx`, `Footer.tsx` |
-| USD conversion / secure rate quotes | `src/lib/market.ts`, `supabase/functions/usd-rate`, `_shared/usd-money.ts`, `_shared/usd-quote.ts`, `create-checkout-session`, migration `202611250001_usd_checkout.sql` |
+| GBP defaults and EUR/USD quotes | `src/lib/market.ts`, `supabase/functions/usd-rate`, `_shared/usd-money.ts`, `_shared/usd-quote.ts`, `create-checkout-session`, migration `202611250001_usd_checkout.sql` |
 | Banner editing | `AdminBannerEditor.tsx`, `AdminHomepageBanner.tsx`, homepage-slides helpers |
 
 Page content: seven informational pages allow full body replacement. Home, shop, contact, category landing pages and Journal allow editable introductions while preserving controls. Product, collection, article and banner content use their dedicated editors. Account, authentication and payment logic are code, not editable CMS content.

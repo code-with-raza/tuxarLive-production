@@ -1,5 +1,5 @@
 import { HttpError } from "./http.ts";
-import { validUsdRate, type UsdQuote, type UsdRate } from "./usd-money.ts";
+import { validUsdRate, type QuoteCurrency, type UsdQuote, type UsdRate } from "./usd-money.ts";
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const decode = (value: string) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0));
@@ -15,13 +15,13 @@ export async function signUsdQuote(rate: UsdRate, secret: string): Promise<UsdQu
   const signature = await crypto.subtle.sign("HMAC", await key(secret), message(body));
   return { ...rate, token: `${body}.${encode(new Uint8Array(signature))}` };
 }
-export async function verifyUsdQuote(token: unknown, secret: string, now = Date.now()): Promise<UsdRate> {
+export async function verifyUsdQuote(token: unknown, secret: string, now = Date.now(), currency: QuoteCurrency = "USD"): Promise<UsdRate> {
   try {
     if (typeof token !== "string" || token.length > 2048 || !/^[\w-]+\.[\w-]+$/.test(token)) throw new Error();
     const [body, signature] = token.split(".");
     if (!await crypto.subtle.verify("HMAC", await key(secret), decode(signature), message(body))) throw new Error();
     const rate: unknown = JSON.parse(new TextDecoder().decode(decode(body)));
-    if (!validUsdRate(rate, now)) throw new Error();
+    if (!validUsdRate(rate, now) || (rate.currency ?? "USD") !== currency) throw new Error();
     return rate;
-  } catch { throw new HttpError(409, "USD exchange rate expired or changed. Refresh USD pricing and review your total before paying."); }
+  } catch { throw new HttpError(409, `${currency} exchange rate expired or changed. Refresh pricing and review your total before paying.`); }
 }

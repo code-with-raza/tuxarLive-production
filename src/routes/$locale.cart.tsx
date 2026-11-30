@@ -28,7 +28,7 @@ export const Route = createFileRoute("/$locale/cart")({
 
 function Cart() {
   const { locale } = Route.useParams() as { locale: Locale };
-  const { currency, formatMoney: formatGBP, formatLineMoney, formatCartTotal } = useMarketCurrency(locale);
+  const { formatMoney: formatGBP, formatLineMoney, formatCartTotal } = useMarketCurrency(locale);
   const { cart, setQty, removeFromCart } = useShop();
   const { user } = useUser();
   const stockByVariant = useCartInventory(cart);
@@ -39,7 +39,7 @@ function Cart() {
   useEffect(() => {
     if (!cart.length) return;
     trackEvent("view_cart", {
-      currency: currency === "USD" ? "GBP" : currency,
+      currency: "GBP",
       value: total,
       items: cart.map((item) => ({
         item_id: item.slug,
@@ -49,7 +49,7 @@ function Cart() {
         quantity: item.qty,
       })),
     });
-  }, [cart, total, currency]);
+  }, [cart, total]);
 
 
   return (
@@ -204,7 +204,7 @@ function Cart() {
               search={user ? undefined : { returnTo: `/${locale}/checkout` }}
               onClick={() =>
                 trackEvent("begin_checkout", {
-                  currency: currency === "USD" ? "GBP" : currency,
+                  currency: "GBP",
                   value: total,
                   items: cart.map((item) => ({
                     item_id: item.slug,

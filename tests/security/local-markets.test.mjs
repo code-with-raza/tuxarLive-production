@@ -31,19 +31,6 @@ test('same numeric prices have distinct GBP/EUR charges and cannot be verified i
   assert.equal(formatOrderTotals([{total_pence:19900,currency:'GBP'},{total_pence:19900,currency:'EUR'}]),'£199.00 + €199.00');
 });
 
-test('storefront formatting responds to a manual currency choice independently of language',async()=>{
- const exports={};const jar=new Map();let updates=0;
- const document={get cookie(){return [...jar].map(([key,value])=>`${key}=${value}`).join('; ')},set cookie(value){const [key,content]=value.split(';')[0].split('=');jar.set(key,content)}};
- const code=ts.transpileModule(await fs.readFile('src/lib/market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(code,{exports,document,location:{protocol:'https:'},require:()=>({useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>updates++);return snapshot();}})});
- assert.equal(exports.useMarketCurrency('en').formatMoney(199),'£199');
- assert.equal(exports.useMarketCurrency('it').currency,'EUR');
- exports.setCurrency('EUR');assert.ok(updates>0);
- assert.equal(exports.useMarketCurrency('en').formatMoney(199),'€199');
- exports.setCurrency('GBP');assert.equal(exports.useMarketCurrency('it').currency,'GBP');
- assert.equal(jar.get('tuxar-currency-manual'),'1');
-});
-
 async function geography(country,{path='/en/product/old-jacket',cookie='',search='?utm_source=test',fails=false}={}){
  const source=ts.transpileModule(await fs.readFile('src/i18n/automatic-market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const output={requests:0,redirects:[],currencies:[]};const session=new Map();const exports={};
@@ -52,9 +39,9 @@ async function geography(country,{path='/en/product/old-jacket',cookie='',search
  vm.runInNewContext(source,{exports,URLSearchParams,AbortSignal,navigator:{userAgent:'Browser'},document,location:{pathname:path,search,hash:'#details',protocol:'https:',replace:url=>output.redirects.push(url)},sessionStorage:{getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value)},fetch:async()=>{output.requests++;if(fails)throw Error('offline');return {ok:true,json:async()=>({country})}},require:name=>name.includes('market')?{setCurrency:(...args)=>output.currencies.push(args)}:{resolveSlug:()=> 'jacket',getLocalizedSlug:(_slug,_kind,locale)=>`${locale}-jacket`}});
  await exports.initializeAutomaticMarket();await exports.initializeAutomaticMarket();return output;
 }
-test('country detection selects each native locale and currency once, preserving campaign parameters',async()=>{
- for(const [country,locale,currency] of [['GB','en','GBP'],['IT','it','EUR'],['DE','de','EUR'],['FR','fr','EUR'],['ES','es','EUR']]){
-  const result=await geography(country);assert.equal(result.requests,1);assert.deepEqual(result.currencies[0],[currency,false]);
+test('country detection selects each native locale without choosing a currency, preserving campaign parameters',async()=>{
+ for(const [country,locale] of [['GB','en'],['IT','it'],['DE','de'],['FR','fr'],['ES','es']]){
+  const result=await geography(country);assert.equal(result.requests,1);assert.deepEqual(result.currencies,[]);
   assert.equal(result.redirects[0],`/${locale}/product/${locale}-jacket?utm_source=test#details`);
  }
 });
@@ -62,7 +49,7 @@ test('manual preferences, private/payment routes, OAuth callbacks and geolocatio
  for(const path of ['/en/checkout','/en/admin/products/id','/it/account/orders','/fr/confirmation'])assert.equal((await geography('IT',{path})).requests,0);
  assert.equal((await geography('IT',{search:'?code=oauth'})).requests,0);
  assert.equal((await geography('IT',{cookie:'tuxar-language-manual=1; tuxar-currency-manual=1'})).requests,0);
- const language=await geography('IT',{cookie:'tuxar-language-manual=1'});assert.equal(language.redirects.length,0);assert.equal(language.currencies[0][0],'EUR');
+ const language=await geography('IT',{cookie:'tuxar-language-manual=1'});assert.equal(language.redirects.length,0);assert.equal(language.requests,0);assert.deepEqual(language.currencies,[]);
  assert.equal((await geography('IT',{fails:true})).redirects.length,0);
  assert.equal((await geography('US')).redirects.length,0);
 });

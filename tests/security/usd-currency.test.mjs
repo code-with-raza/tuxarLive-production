@@ -20,6 +20,7 @@ test('conversion uses precise rates and integer cents, not the rounded headline 
 test('USD quote signatures reject altered rates, foreign keys and genuine expired quotes',async()=>{
  const signed=await quotes.signUsdQuote(rate(),'fixture-quote-key');
  assert.equal((await quotes.verifyUsdQuote(signed.token,'fixture-quote-key')).rateE8,signed.rateE8);
+ await assert.rejects(quotes.verifyUsdQuote(signed.token,'fixture-quote-key',Date.now(),'EUR'));
  const [body,signature]=signed.token.split('.');
  const altered=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(body,'base64url')),rateE8:100000000})).toString('base64url');
  await assert.rejects(quotes.verifyUsdQuote(altered+'.'+signature,'fixture-quote-key'));
@@ -31,27 +32,34 @@ test('USD quote signatures reject altered rates, foreign keys and genuine expire
 async function market({fails=false}={}) {
  const exports={},jar=new Map(),session=new Map();let calls=0;
  const signed=await quotes.signUsdQuote(rate(),'fixture-quote-key');
+ const eur=await quotes.signUsdQuote({...rate(),currency:'EUR',rateE8:117432100},'fixture-quote-key');
+ jar.set('tuxar-currency','EUR'); // Legacy automatic choice without manual opt-in.
  const document={get cookie(){return [...jar].map(([k,v])=>`${k}=${v}`).join('; ')},set cookie(value){const[k,v]=value.split(';')[0].split('=');jar.set(k,v)}};
  const source=ts.transpileModule(await fs.readFile('src/lib/market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.deepEqual(JSON.parse(JSON.stringify(options.body)),{});return fails?{data:null,error:new Error('offline')}:{data:signed,error:null}}}};
+ const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.ok(['EUR','USD'].includes(options.body.currency));return fails?{data:null,error:new Error('offline')}:{data:options.body.currency==='EUR'?eur:signed,error:null}}}};
  vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:()=>1,clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
  return {...exports,get calls(){return calls}};
 }
-test('USD display, line quantities and bag totals use the same cents, while GBP/EUR are unchanged',async()=>{
+test('GBP is the default and both converted currencies use the signed rate through the bag',async()=>{
  const api=await market();
  assert.equal(api.useMarketCurrency('en').formatMoney(150),'£150');
- api.setCurrency('EUR');assert.equal(api.useMarketCurrency('en').formatMoney(150),'€150');
+ assert.equal(api.useMarketCurrency('de').currency,'GBP');
+ api.setCurrency('EUR');assert.equal(api.useMarketCurrency('en').formatMoney(150),'—');
  assert.equal(api.calls,0);
  api.setCurrency('USD');let usd=api.useMarketCurrency('en');assert.equal(usd.currencyReady,false);assert.equal(usd.formatMoney(150),'—');
- await api.refreshUsdPricing();usd=api.useMarketCurrency('en');assert.equal(api.calls,1);
+ await Promise.all([api.refreshExchangePricing('USD'),api.refreshExchangePricing('EUR')]);
+ usd=api.useMarketCurrency('en');assert.equal(api.calls,2);
  assert.equal(usd.formatMoney(150),'$196.07');assert.equal(usd.formatLineMoney(10.01,3),'$39.24');
  assert.equal(usd.formatCartTotal([{priceGBP:10.01,qty:3}]),'$39.24');
  assert.equal(usd.formatSaving(1,0.01),'$1.30');assert.equal(usd.currency,'USD');
+ api.setCurrency('EUR');const eur=api.useMarketCurrency('en');
+ assert.equal(eur.formatMoney(150),'€176.15');assert.equal(eur.formatLineMoney(150,2),'€352.30');
+ assert.equal(eur.formatSaving(200,150),'€58.71');assert.equal(api.useMarketCurrency('de').currency,'EUR');
  api.setCurrency('GBP');assert.equal(api.useMarketCurrency('en').formatMoney(150),'£150');
 });
 test('rate lookup failure shows no invented dollar price and cannot become payment-ready',async()=>{
- const api=await market({fails:true});api.setCurrency('USD');api.useMarketCurrency('en');await api.refreshUsdPricing();
- const usd=api.useMarketCurrency('en');assert.equal(usd.currencyReady,false);assert.equal(usd.formatMoney(150),'—');assert.ok(usd.usdRateError);
+ const api=await market({fails:true});api.setCurrency('USD');api.useMarketCurrency('en');await api.refreshExchangePricing('USD');
+ const usd=api.useMarketCurrency('en');assert.equal(usd.currencyReady,false);assert.equal(usd.formatMoney(150),'—');assert.ok(usd.rateError);
 });
 
 test('bag price refresh updates only the selected size and colour',async()=>{
@@ -70,8 +78,9 @@ test('rate endpoint caches a valid reference rate and fails closed on invalid or
  for(const bad of [false,true]){
   let handler,calls=0;
   vm.runInNewContext(source,{exports:{},require:name=>name.includes('usd-quote')?quotes:name.includes('usd-money')?money:{HttpError,secureServe:(_name,policy,fn)=>{assert.equal(policy.auth,'public');handler=fn}},Deno:{env:{get:()=> 'fixture-quote-key'}},Response,AbortSignal,fetch:async url=>{calls++;assert.equal(url,'https://api.frankfurter.dev/v2/rate/gbp/usd');return bad?new Response('',{status:503}):Response.json({base:'GBP',quote:'USD',rate:1.30713333,date:rate().date})}});
-  if(bad){await assert.rejects(handler());continue}
-  const first=await(await handler()).json();await handler();assert.equal(calls,1);assert.equal((await quotes.verifyUsdQuote(first.token,'fixture-quote-key')).rateE8,130713333);
+  const request={json:async()=>({currency:'USD'})};
+  if(bad){await assert.rejects(handler(request));continue}
+  const first=await(await handler(request)).json();await handler(request);assert.equal(calls,1);assert.equal((await quotes.verifyUsdQuote(first.token,'fixture-quote-key')).rateE8,130713333);
  }
 });
 
@@ -100,7 +109,11 @@ test('USD schema and coupons preserve old orders, GBP thresholds, fixed discount
   assert.equal((await preview('FIXED')).discountPence,1307);
   const redeemed=(await db.query("select public.redeem_order_coupon_internal('00000000-0000-0000-0000-000000000003','TEN') as value")).rows[0].value;
   assert.equal(redeemed.totalPence,17647);
+  await db.exec(await fs.readFile('supabase/migrations/202612010001_eur_checkout.sql','utf8'));
   assert.deepEqual((await db.query("select currency,total_pence from public.orders where currency<>'USD' order by id")).rows,[{currency:'GBP',total_pence:15000},{currency:'EUR',total_pence:15000}]);
+  await db.exec("insert into public.orders(id,user_id,currency,subtotal_pence,total_pence,eur_rate_e8,eur_rate_date,base_subtotal_pence) values('00000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000001','EUR',17615,17615,117432100,current_date,15000)");
+  const eurRedeemed=(await db.query("select public.redeem_order_coupon_internal('00000000-0000-0000-0000-000000000004','FIXED') as value")).rows[0].value;
+  assert.equal(eurRedeemed.discountPence,1174);assert.equal(eurRedeemed.totalPence,16441);
   assert.equal((await db.query("select has_function_privilege('anon','public.preview_usd_coupon(text,integer,integer,bigint)','EXECUTE') as allowed")).rows[0].allowed,false);
   assert.equal((await db.query("select has_function_privilege('authenticated','public.redeem_order_coupon_internal(uuid,text)','EXECUTE') as allowed")).rows[0].allowed,false);
  } finally {await db.close()}

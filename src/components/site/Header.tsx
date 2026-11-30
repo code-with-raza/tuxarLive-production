@@ -606,11 +606,11 @@ export function Header() {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="mobile-currency" className="text-xs uppercase tracking-widest text-muted-foreground font-sans">Currency</label>
-                  <select id="mobile-currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="h-11 min-w-32 rounded-none border border-border bg-background px-3 text-sm" title={currency === "USD" ? market.usdRateInfo : "Payment currency"}>
+                  <select id="mobile-currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="h-11 min-w-32 rounded-none border border-border bg-background px-3 text-sm" title={currency !== "GBP" ? market.rateInfo : "Payment currency"}>
                     <option value="GBP">GBP £</option><option value="EUR">EUR €</option><option value="USD">USD $</option>
                   </select>
                 </div>
-                {currency === "USD" && <CurrencyRateStatus market={market} />}
+                {currency !== "GBP" && <CurrencyRateStatus market={market} />}
                 </div>
               </SheetContent>
             </Sheet>
@@ -665,10 +665,10 @@ export function Header() {
 
           {/* ── Icons: always at right edge ─────────────────────────── */}
           <div className="ml-auto flex items-center gap-0.5">
-            <div className="hidden lg:block relative"><select aria-label="Currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="hidden lg:block h-10 bg-transparent px-1 text-xs" title={currency === "USD" ? market.usdRateInfo : "Payment currency"}>
+            <div className="hidden lg:block relative"><select aria-label="Currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="hidden lg:block h-10 bg-transparent px-1 text-xs" title={currency !== "GBP" ? market.rateInfo : "Payment currency"}>
               <option value="GBP">GBP £</option><option value="EUR">EUR €</option><option value="USD">USD $</option>
             </select>
-            {currency === "USD" && !market.currencyReady && <div className="absolute right-0 top-full z-50 w-64 border bg-background p-3 shadow-lg"><CurrencyRateStatus market={market} /></div>}
+            {currency !== "GBP" && !market.currencyReady && <div className="absolute right-0 top-full z-50 w-64 border bg-background p-3 shadow-lg"><CurrencyRateStatus market={market} /></div>}
             </div>
             {/* Language dropdown */}
             <DropdownMenu>
@@ -1014,7 +1014,7 @@ export function Header() {
 
 function CurrencyRateStatus({ market }: { market: ReturnType<typeof useMarketCurrency> }) {
   return <div role="status" className="text-xs text-muted-foreground">
-    {market.usdRateError || market.usdRateInfo}
-    {market.usdRateError && <button type="button" className="ml-2 underline min-h-11" onClick={() => void market.refreshUsdPricing()}>Refresh USD pricing</button>}
+    {market.rateError || market.rateInfo}
+    {market.rateError && <button type="button" className="ml-2 underline min-h-11" onClick={() => void market.refreshPricing()}>Refresh exchange rate</button>}
   </div>;
 }

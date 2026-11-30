@@ -258,7 +258,7 @@ function ProductPage() {
 
 function ProductDetail() {
   const { locale } = Route.useParams() as { locale: Locale };
-  const { currency, formatMoney: formatGBP, formatSaving, formatLineMoney } = useMarketCurrency(locale);
+  const { formatMoney: formatGBP, formatSaving, formatLineMoney } = useMarketCurrency(locale);
   const {
     product: p,
     canonicalSlug,
@@ -317,7 +317,7 @@ function ProductDetail() {
   useEffect(() => {
     if (getLocalCatalogueProduct(canonicalSlug)) return;
     trackEvent("view_item", {
-      currency: currency === "USD" ? "GBP" : currency,
+      currency: "GBP",
       value: p.priceGBP,
       items: [
         {
@@ -329,7 +329,7 @@ function ProductDetail() {
         },
       ],
     });
-  }, [canonicalSlug, p.category, p.name, p.priceGBP, currency]);
+  }, [canonicalSlug, p.category, p.name, p.priceGBP]);
 
   useEffect(() => {
     const localDraft = getLocalCatalogueProduct(canonicalSlug);
@@ -491,7 +491,7 @@ function ProductDetail() {
       qty: safeQty,
     });
     trackEvent("add_to_cart", {
-      currency: currency === "USD" ? "GBP" : currency,
+      currency: "GBP",
       value: livePrice * safeQty,
       items: [
         {

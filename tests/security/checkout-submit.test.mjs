@@ -64,11 +64,11 @@ test('valid checkout runs the real form resolver, calls the payment function and
 test('unavailable USD pricing disables payment and blocks even a direct form submission',async()=>{
   const previous=marketStub.useMarketCurrency;
   try {
-    marketStub.useMarketCurrency=()=>({...previous('en'),currency:'USD',currencyReady:false,usdQuote:null});
+    marketStub.useMarketCurrency=()=>({...previous('en'),currency:'USD',currencyReady:false,exchangeQuote:null});
     const h=checkout();
     assert.equal(find(h.render(),node=>node.type==='button'&&node.props.type==='submit').props.disabled,true);
     await h.submit();assert.equal(h.calls.length,0);assert.equal(h.destinations.length,0);
-    assert.match(h.states[0],/Refresh USD pricing/);
+    assert.match(h.states[0],/Refresh the exchange rate/);
   } finally {marketStub.useMarketCurrency=previous}
 });
 

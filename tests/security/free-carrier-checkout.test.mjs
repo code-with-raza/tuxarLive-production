@@ -36,8 +36,8 @@ test('every carrier is free in all five markets, retains its choice and gets its
     assert.equal(result.order.shipping_method,'STANDARD'); // existing database constraint, not carrier identity
     assert.equal(result.order.shipping_pence,0);
     assert.equal(result.order.total_pence,19900);
-    assert.equal(result.order.currency,country.code==='GB'?'GBP':'EUR');
-    assert.equal(result.stripe.get('line_items[0][price_data][currency]'),country.code==='GB'?'gbp':'eur');
+    assert.equal(result.order.currency,'GBP');
+    assert.equal(result.stripe.get('line_items[0][price_data][currency]'),'gbp');
     assert.equal(result.order.estimated_delivery_to,delivery.estimatedDeliveryWindow(new Date(),option.maxDays).to);
     assert.equal(result.stripe.get('metadata[delivery_carrier]'),option.name);
     assert.deepEqual(delivery.DELIVERY_COUNTRIES.map((_,index)=>result.stripe.get(`shipping_address_collection[allowed_countries][${index}]`)),['GB','DE','ES','FR','IT']);
@@ -57,14 +57,18 @@ test('cached Standard/Express clients remain accepted with zero server delivery 
   }
 });
 
-test('manual GBP/EUR choice is saved and charged as the same numeric price; unsupported currencies never create an order',async()=>{
+test('manual GBP/EUR choice is saved and charged using GBP or the verified EUR quote; unsupported currencies never create an order',async()=>{
   for(const currency of ['GBP','EUR']){
-    const result=await run('UPS','Italy',currency);
+    const quote=await usdQuoteHelpers.signUsdQuote({version:1,currency:'EUR',rateE8:117432100,date:new Date().toISOString().slice(0,10),expiresAt:Date.now()+3600000},'fixture-not-a-secret');
+    const expected=currency==='EUR'?23369:19900;
+    const result=await run('UPS','Italy',currency,currency==='EUR'?{token:quote.token,total:expected}:{});
     assert.equal(result.response.status,200);assert.equal(result.order.currency,currency);
-    assert.equal(result.order.total_pence,19900);assert.equal(result.stripe.get('line_items[0][price_data][unit_amount]'),'19900');
+    assert.equal(result.order.total_pence,expected);assert.equal(result.stripe.get('line_items[0][price_data][unit_amount]'),String(expected));
+    if(currency==='EUR')assert.equal(result.order.eur_rate_e8,117432100);
     assert.equal(result.stripe.get('adaptive_pricing[enabled]'),'false');
     assert.equal(result.stripe.get('line_items[0][price_data][currency]'),currency.toLowerCase());
   }
+  const unquoted=await run('UPS','Italy','EUR');assert.equal(unquoted.response.status,409);assert.equal(unquoted.calls.length,0);
   const invalid=await run('UPS','Italy','CAD');assert.equal(invalid.response.status,400);assert.equal(invalid.calls.length,0);
 });
 

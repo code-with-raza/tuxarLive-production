@@ -1,5 +1,4 @@
 import { getLocalizedSlug, resolveSlug, type Locale } from "./i18n";
-import { setCurrency } from "@/lib/market";
 const countries: Record<string,Locale> = {GB:"en",IT:"it",DE:"de",FR:"fr",ES:"es"};
 export function localizedLanding(path: string, locale: Locale) {
   const parts = path.split("/").filter(Boolean);
@@ -16,7 +15,7 @@ export async function initializeAutomaticMarket() {
   // Private, payment and OAuth routes must never be moved by geolocation.
   const path = location.pathname;
   if (["code","access_token","token_hash","orderNumber","session_id"].some(key=>new URLSearchParams(location.search).has(key))) return;
-  if (document.cookie.includes("tuxar-language-manual=") && document.cookie.includes("tuxar-currency-manual=")) return;
+  if (document.cookie.includes("tuxar-language-manual=")) return;
   if (!/^\/(en|de|es|fr|it)(\/|$)/.test(path) || /\/(admin|account|checkout|confirmation|login|register|verify-email|forgot-password|reset-password|cart|wishlist)(\/|$)/.test(path) || /bot|crawler|spider/i.test(navigator.userAgent)) return;
   started = true;
   try {
@@ -28,7 +27,6 @@ export async function initializeAutomaticMarket() {
     const locale = countries[data.country];
     if (!locale) return;
     document.cookie = `tuxar-country=${data.country}; path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
-    if (!document.cookie.includes("tuxar-currency-manual=")) setCurrency(data.country === "GB" ? "GBP" : "EUR", false);
     if (document.cookie.includes("tuxar-language-manual=")) return;
     document.cookie = `tuxar-locale=${locale}; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     const target = localizedLanding(path,locale);

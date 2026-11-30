@@ -47,7 +47,7 @@ type CheckoutFields = z.infer<typeof checkoutSchema>;
 
 function Checkout() {
   const { locale } = Route.useParams() as { locale: Locale };
-  const { currency, toMinor, formatMinor, formatLineMoney, currencyReady, usdQuote, usdRateError, usdRateInfo, refreshUsdPricing } = useMarketCurrency(locale);
+  const { currency, toMinor, formatMinor, formatLineMoney, currencyReady, exchangeQuote, rateError, rateInfo, refreshPricing } = useMarketCurrency(locale);
   const { cart } = useShop();
   useCartInventory(cart);
   const { user, isLoading, authError } = useUser();
@@ -59,7 +59,7 @@ function Checkout() {
 
   const subtotal = cartTotalGBP(cart);
   const subtotalMinor = cart.reduce((sum, item) => sum + toMinor(item.priceGBP) * item.qty, 0);
-  const coupon = couponResult?.currency === currency && couponResult.quoteToken === usdQuote?.token && couponResult.baseSubtotalMinor === Math.round(subtotal * 100) && couponResult.subtotalMinor === subtotalMinor ? couponResult : null;
+  const coupon = couponResult?.currency === currency && couponResult.quoteToken === exchangeQuote?.token && couponResult.baseSubtotalMinor === Math.round(subtotal * 100) && couponResult.subtotalMinor === subtotalMinor ? couponResult : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -106,11 +106,11 @@ function Checkout() {
     if (!couponInput.trim() || !currencyReady) return;
     setCouponBusy(true);
     try {
-      const { data, error } = await supabase.rpc(currency === "USD" ? "preview_usd_coupon" : "preview_coupon", currency === "USD" && usdQuote
-        ? { supplied_code: couponInput.trim(), base_subtotal_pence: Math.round(subtotal * 100), usd_subtotal_cents: subtotalMinor, rate_e8: usdQuote.rateE8 }
+      const { data, error } = await supabase.rpc(currency !== "GBP" ? "preview_usd_coupon" : "preview_coupon", currency !== "GBP" && exchangeQuote
+        ? { supplied_code: couponInput.trim(), base_subtotal_pence: Math.round(subtotal * 100), usd_subtotal_cents: subtotalMinor, rate_e8: exchangeQuote.rateE8 }
         : { supplied_code: couponInput.trim(), subtotal_pence: Math.round(subtotal * 100) });
       if (error) throw error;
-      setCoupon({ ...data, currency, quoteToken: usdQuote?.token, baseSubtotalMinor: Math.round(subtotal * 100), subtotalMinor });
+      setCoupon({ ...data, currency, quoteToken: exchangeQuote?.token, baseSubtotalMinor: Math.round(subtotal * 100), subtotalMinor });
       setCouponInput(data.code); toast.success(`Coupon ${data.code} applied`);
     } catch (error) { setCoupon(null); toast.error(error instanceof Error ? error.message : "Coupon could not be applied"); }
     finally { setCouponBusy(false); }
@@ -137,8 +137,8 @@ function Checkout() {
       setServerError("Secure checkout is not configured yet. Please contact support to order.");
       return;
     }
-    if (!currencyReady || (currency === "USD" && (!usdQuote || usdQuote.expiresAt <= Date.now()))) {
-      setServerError("Refresh USD pricing and review your total before paying.");
+    if (!currencyReady || (currency !== "GBP" && (!exchangeQuote || exchangeQuote.expiresAt <= Date.now()))) {
+      setServerError("Refresh the exchange rate and review your total before paying.");
       return;
     }
 
@@ -148,7 +148,7 @@ function Checkout() {
         body: {
           locale,
           currency,
-          ...(currency === "USD" ? { usdQuoteToken: usdQuote!.token, expectedTotalMinor: totalMinor } : {}),
+          ...(currency !== "GBP" ? { exchangeQuoteToken: exchangeQuote!.token, expectedTotalMinor: totalMinor } : {}),
           customer: data,
           couponCode: coupon?.code,
           items: cart.map(({ slug, size, color, qty }) => ({ slug, size, color, qty })),
@@ -446,10 +446,10 @@ function Checkout() {
               </div>
             </div>
 
-            {currency === "USD" && <div role="status" className="border border-border p-3 text-sm">
-              <p>{usdRateError || usdRateInfo}</p>
-              <p className="mt-1 text-xs text-muted-foreground">USD prices are converted from GBP. Your reviewed USD total is used for secure payment.</p>
-              <button type="button" disabled={isSubmitting} onClick={() => void refreshUsdPricing()} className="mt-1 min-h-11 underline">Refresh USD pricing</button>
+            {currency !== "GBP" && <div role="status" className="border border-border p-3 text-sm">
+              <p>{rateError || rateInfo}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{currency} prices are converted from GBP. Your reviewed total is used for secure payment.</p>
+              <button type="button" disabled={isSubmitting} onClick={() => void refreshPricing()} className="mt-1 min-h-11 underline">Refresh exchange rate</button>
             </div>}
 
             {serverError && (

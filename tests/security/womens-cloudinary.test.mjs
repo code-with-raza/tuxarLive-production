@@ -37,7 +37,7 @@ test('unapproved preview fixtures use verified remote photos and retain draft or
     vm.runInNewContext(code, { exports, require: name => {
       if (name === '@/assets') return { getProductAsset: path => { assert.ok(manifest[path]); return manifest[path].url; } };
       if (name === '@/data/womens-inventory.json') return { default: inventory };
-      if (name === '@/data/products/approved-womens-catalogue.json') return { default: { products: [] } };
+      if (['@/data/products/approved-catalogue.json', '@/data/products/approved-womens-catalogue.json'].includes(name)) return { default: { products: [] } };
       if (name === '@/lib/catalogue-preview-edits') return { previewProduct: product => product };
       if (name === '@/data/products/local-bags.json') return { default: { products: [] } };
       if (name.endsWith('local-womens-jackets.json')) return { default: catalogue };

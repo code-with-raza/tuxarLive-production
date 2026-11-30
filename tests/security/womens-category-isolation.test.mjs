@@ -159,6 +159,7 @@ test('actual managed Suede and Motorcycle categories render women drafts when da
       '@/i18n/i18n': {},
       '@/lib/seo': {},
       '@/lib/catalogue-preview-edits': { previewCollection: collection => collection },
+      '@/lib/product-colour-families': { groupColourProducts: products => products },
     };
     vm.runInNewContext(code, { exports, require: name => { assert.ok(name in modules, name); return modules[name]; } });
     exports.Route.component();

@@ -10,7 +10,7 @@ import {Root,Item,Header,Trigger,Content} from '@radix-ui/react-accordion';
 test('product description is mounted without crawler interaction and remains collapsible',async()=>{
  const source=await fs.readFile('src/routes/$locale.product.$slug.tsx','utf8');
  assert.match(source,/<Accordion type="multiple" defaultValue=\{\["desc"\]\}/);
- assert.match(source,/<AccordionItem value="desc">[\s\S]*?<AccordionContent[^>]*>\s*\{p\.description\}/);
+ assert.match(source,/<AccordionItem value="desc">[\s\S]*?<AccordionContent[^>]*>\s*\{colourDetails\.description\}/);
  const description='An actual product description available before any click.';
  const html=renderToStaticMarkup(React.createElement(Root,{type:'multiple',defaultValue:['desc']},
   React.createElement(Item,{value:'desc'},React.createElement(Header,null,React.createElement(Trigger,null,'Description')),React.createElement(Content,null,description))));

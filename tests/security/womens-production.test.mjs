@@ -27,6 +27,7 @@ const localModules = {
   '@/data/products/local-bags.json': { default: { products: [] } },
   '@/data/products/local-jackets.json': { default: rawMen },
   '@/data/products/local-womens-jackets.json': { default: rawWomen },
+  '@/data/products/approved-catalogue.json': { default: men },
   '@/data/products/approved-womens-catalogue.json': { default: women },
   '@/data/womens-inventory.json': { default: inventory },
   '@/assets': assetModule, '@/lib/catalogue-preview-edits': { previewProduct: product => product },

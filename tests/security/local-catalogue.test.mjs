@@ -119,7 +119,7 @@ test("unapproved catalogue fixtures remain browser-development only and keep col
       if (specifier === "@/data/products/local-bags.json") return { default: { products: [] } };
       if (specifier === "@/assets") return { getProductAsset: value => value };
       if (specifier === "@/data/womens-inventory.json") return { default: { sizes: ['S','M','L','XL','2XL','3XL','4XL','5XL'], stockPerSizePerColour: 15 } };
-      if (specifier === "@/data/products/approved-womens-catalogue.json") return { default: { products: [] } };
+      if (["@/data/products/approved-catalogue.json", "@/data/products/approved-womens-catalogue.json"].includes(specifier)) return { default: { products: [] } };
       assert.ok(["@/data/products/local-jackets.json", "@/data/products/local-womens-jackets.json"].includes(specifier));
       return { default: specifier.includes("local-womens") ? womens : catalogue };
     } });

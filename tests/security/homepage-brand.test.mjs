@@ -12,7 +12,7 @@ const languageEnd = hosting.indexOf('# END TUXAR ROOT LANGUAGE');
 const block = hosting.slice(languageStart, languageEnd);
 const rules = [];
 let condition;
-for (const line of block.split('\n')) {
+for (const line of block.split(/\r?\n/)) {
   const match = line.match(/^\s*RewriteCond %\{HTTP:(Cookie|Accept-Language)\} (\S+)(?: \[(NC)\])?$/);
   if (match) condition = { header: match[1].toLowerCase(), regex: new RegExp(match[2].replaceAll('[[:space:]]', '\\s'), match[3] ? 'i' : '') };
   const rule = line.match(/^\s*RewriteRule (\^\$) (\S+) \[R=302,L\]$/);

@@ -1,6 +1,6 @@
 export const PUBLIC_ENV_NAMES = new Set([
   "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_ANON_KEY",
-  "VITE_GA_MEASUREMENT_ID", "VITE_STRIPE_ENABLED",
+  "VITE_GA_MEASUREMENT_ID", "VITE_META_PIXEL_ID", "VITE_STRIPE_ENABLED",
 ]);
 
 export function assertPublicEnvironment(environment) {
@@ -8,6 +8,9 @@ export function assertPublicEnvironment(environment) {
     if (!name.startsWith("VITE_")) continue;
     if (!PUBLIC_ENV_NAMES.has(name)) throw new Error(`Unapproved browser environment variable: ${name}. Keep secrets in server configuration.`);
     if (!value) continue;
+    if (name === "VITE_META_PIXEL_ID" && !/^\d{5,30}$/.test(value.trim())) {
+      throw new Error("VITE_META_PIXEL_ID must be a numeric public Pixel ID. Its value was not logged.");
+    }
     for (const token of value.matchAll(/\b[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/g)) {
       let privateRole = false;
       try { privateRole = JSON.parse(Buffer.from(token[1], "base64url").toString()).role === "service_role"; } catch { /* Not a decodable JWT. */ }

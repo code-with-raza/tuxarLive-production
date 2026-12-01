@@ -212,6 +212,8 @@ test("browser environment guard accepts public keys but rejects private or unkno
   const privateJwt = `header.${Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url")}.signature`;
   assert.throws(() => assertPublicEnvironment({ VITE_SUPABASE_ANON_KEY: privateJwt }));
   assert.throws(() => assertPublicEnvironment({ VITE_GA_MEASUREMENT_ID: privateJwt }));
+  assert.doesNotThrow(() => assertPublicEnvironment({ VITE_META_PIXEL_ID: "2251618995752317" }));
+  assert.throws(() => assertPublicEnvironment({ VITE_META_PIXEL_ID: privateJwt }), /numeric public Pixel ID/);
   assert.throws(() => assertPublicEnvironment({ VITE_SUPABASE_URL: "https://user:private@example.com" }));
   assert.throws(() => assertPublicEnvironment({ VITE_SUPABASE_PUBLISHABLE_KEY: "sb_secret_example" }));
 });

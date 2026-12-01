@@ -57,9 +57,14 @@ test('failed preference persistence still reloads with a fail-closed opt-out',()
  assert.equal(new URL(next.trackingBoundaryUrl('/en/admin')).searchParams.get('tuxar_marketing_off'),'1');
 });
 test('server HTML contains no unconditional pixel and CSP adds only documented endpoints',async()=>{
- const html=await fs.readFile('index.html','utf8');assert.doesNotMatch(html,/happierleads/i);
+ const html=await fs.readFile('index.html','utf8');
+ assert.doesNotMatch(html,/happierleads|connect\.facebook\.net|facebook\.com\/tr/i);
  const rules=await fs.readFile('public/.htaccess','utf8');
- assert.match(rules,/script-src 'self' https:\/\/rest\.happierleads\.com/);
+ const scriptSources=rules.match(/\bscript-src\s+([^;"]+)/)?.[1].trim().split(/\s+/) ?? [];
+ assert.ok(scriptSources.includes("'self'"));
+ assert.ok(scriptSources.includes('https://rest.happierleads.com'));
+ assert.ok(scriptSources.includes('https://connect.facebook.net'));
+ for(const source of ['*','https:',"'unsafe-inline'","'unsafe-eval'"]) assert.ok(!scriptSources.includes(source));
  for(const host of ['page-visits-full','tracking','session-recordings'])assert.ok(rules.includes(`https://${host}.happierleads.com`));
  assert.doesNotMatch(rules,/'unsafe-eval'|https:\/\/cdn\.jsdelivr\.net/);
 });

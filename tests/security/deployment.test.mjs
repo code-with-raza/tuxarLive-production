@@ -10,7 +10,7 @@ test("hosting policy keeps SPA assets public while denying sensitive files and s
   for (const file of ["index.html", "consent-default.js", "index-AbCdEf12.js", "image.webp", "favicon.svg"]) assert.ok(!denied.test(file), file);
   assert.match(source, /RewriteRule \. \/server-router\.php \[END\]/);
   assert.match(source, /<Files "server-routes\.json">\s*Require all denied/);
-  assert.match(source, /Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"/);
+  assert.match(source, /Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https:\/\/checkout\.stripe\.com"/);
   assert.match(source, /Content-Security-Policy-Report-Only "default-src 'self'/);
   assert.match(source, /connect-src [^;]*https:\/\/\*\.supabase.co[^;]*https:\/\/api.cloudinary.com/);
   assert.match(source, /Strict-Transport-Security "max-age=300"/);

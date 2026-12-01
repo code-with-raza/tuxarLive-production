@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createSecureHandler, validateCheckout, readLimitedText } from "../../supabase/functions/_shared/http.ts";
 import { assertPublicEnvironment } from "../../scripts/public-env.mjs";
 import { sanitizeRichHtml } from "../../src/lib/sanitize.ts";
+import { signUsdQuote } from "../../supabase/functions/_shared/usd-quote.ts";
 
 const realFetch = globalThis.fetch;
 const userId = "00000000-0000-4000-8000-000000000001";
@@ -156,7 +157,7 @@ test("checkout uses database prices and never returns an unrecorded Stripe sessi
   globalThis.fetch = async (url, options = {}) => {
     const target = String(url);
     if (target.includes("/customer_profiles")) return Response.json([{ account_status: "active", tuxar_verified: true, user_id: userId }]);
-    if (target.includes("/products?")) return Response.json([{ name: "Database jacket", price_pence: 39900, product_variants: [{ sku: "TEST-M", stock: 5, price_pence: 38900 }] }]);
+    if (target.includes("/products?")) return Response.json([{ name: "Database jacket", price_usd_cents: 39900, product_variants: [{ sku: "TEST-M", stock: 5, price_pence: 38900 }] }]);
     if (target.endsWith("/orders") && options.method === "POST") { insertedUser = JSON.parse(options.body).user_id; return Response.json([{ id: "00000000-0000-4000-8000-000000000099" }]); }
     if (target.includes("/orders?id=") && options.method === "PATCH") return new Response(null, { status: saveSucceeds ? 204 : 503 });
     if (target.endsWith("/order_items")) return new Response(null, { status: 204 });
@@ -166,7 +167,8 @@ test("checkout uses database prices and never returns an unrecorded Stripe sessi
   };
   environment.STRIPE_SECRET_KEY = "test-stripe-server-key";
   await import("../../supabase/functions/create-checkout-session/index.ts");
-  const payload = { userId: "attacker-supplied-owner", price: 1, items: [{ slug: "jacket", size: "M", color: "Black", qty: 1 }], customer: { customerName: "Test Person", customerEmail: "ignored@example.com", customerPhone: "01234567890", streetAddress: "1 Test Street", city: "London", postalCode: "E1 1AA", country: "United Kingdom", shippingMethod: "UPS" } };
+  const quote = await signUsdQuote({ version: 1, rateE8: 131000000, date: new Date().toISOString().slice(0, 10), expiresAt: Date.now() + 3600000 }, environment.SUPABASE_SERVICE_ROLE_KEY);
+  const payload = { currency: "USD", usdQuoteToken: quote.token, expectedTotalMinor: 39900, userId: "attacker-supplied-owner", price: 1, items: [{ slug: "jacket", size: "M", color: "Black", qty: 1 }], customer: { customerName: "Test Person", customerEmail: "ignored@example.com", customerPhone: "01234567890", streetAddress: "1 Test Street", city: "London", postalCode: "E1 1AA", country: "United Kingdom", shippingMethod: "UPS" } };
   const response = await endpoint(request(payload, { Authorization: bearer("aal1") }));
   assert.equal(response.status, 200); assert.equal(stripePrice, "39900"); assert.equal(insertedUser, userId);
   saveSucceeds = false;

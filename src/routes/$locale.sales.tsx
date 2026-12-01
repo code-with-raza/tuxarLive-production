@@ -38,13 +38,13 @@ function SalesPage() {
   const [saleProducts,setSaleProducts]=useState<Product[]>([]);
   const [loading,setLoading]=useState(true);
 
-  useEffect(()=>{void supabase.from("products").select("*,product_images(url,position),product_variants(size,color,color_hex,stock,active)").eq("status","active").not("compare_price_pence","is",null).then(({data})=>{
-    const mapped=(data??[]).filter((row:any)=>row.compare_price_pence>row.price_pence).map((row:any)=>{
+  useEffect(()=>{void supabase.from("products").select("*,product_images(url,position),product_variants(size,color,color_hex,stock,active)").eq("status","active").not("compare_price_usd_cents","is",null).then(({data})=>{
+    const mapped=(data??[]).filter((row:any)=>row.compare_price_usd_cents>row.price_usd_cents).map((row:any)=>{
       const source=PRODUCTS.find(product=>product.slug===row.slug);
       const images=(row.product_images??[]).sort((a:any,b:any)=>a.position-b.position).map((image:any)=>image.url);
       const activeVariants=(row.product_variants??[]).filter((variant:any)=>variant.active);
       const colors=[...new Map(activeVariants.map((variant:any)=>[variant.color,{name:variant.color,hex:variant.color_hex}])).values()] as {name:string;hex:string}[];
-      return {...(source??{}),slug:row.slug,name:row.name,tagline:row.tagline,description:row.description,category:row.category,priceGBP:row.price_pence/100,comparePriceGBP:row.compare_price_pence/100,currency:"GBP",image:images[0]??source?.image??"",gallery:images.length?images:(source?.gallery??[]),colors:colors.length?colors:(source?.colors??[]),sizes:[...new Set(activeVariants.map((variant:any)=>variant.size))],material:row.material,weight:row.weight,origin:row.origin??undefined,badge:"Sale",rating:source?.rating??0,reviewCount:source?.reviewCount??0,specs:source?.specs??[],inStock:activeVariants.some((variant:any)=>variant.stock>0)} as Product;
+      return {...(source??{}),slug:row.slug,name:row.name,tagline:row.tagline,description:row.description,category:row.category,priceGBP:row.price_pence/100,priceUSD:row.price_usd_cents==null?undefined:row.price_usd_cents/100,comparePriceUSD:row.compare_price_usd_cents==null?undefined:row.compare_price_usd_cents/100,comparePriceGBP:row.compare_price_pence/100,currency:"GBP",image:images[0]??source?.image??"",gallery:images.length?images:(source?.gallery??[]),colors:colors.length?colors:(source?.colors??[]),sizes:[...new Set(activeVariants.map((variant:any)=>variant.size))],material:row.material,weight:row.weight,origin:row.origin??undefined,badge:"Sale",rating:source?.rating??0,reviewCount:source?.reviewCount??0,specs:source?.specs??[],inStock:activeVariants.some((variant:any)=>variant.stock>0)} as Product;
     });setSaleProducts(mapped);setLoading(false);
   });},[]);
 

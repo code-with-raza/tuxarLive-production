@@ -1,3 +1,4 @@
+import { catalogueUsd } from "@/lib/catalogue-money";
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -125,7 +126,7 @@ function Cart() {
                           {t("common.size", locale)} {item.size} · {item.color}
                         </p>
                       </div>
-                      <div className="text-sm">{formatLineMoney(item.priceGBP, item.qty)}</div>
+                      <div className="text-sm">{formatLineMoney(catalogueUsd(item), item.qty)}</div>
                     </div>
                     <div className="mt-auto flex justify-between items-end">
                       <div className="flex items-center border border-border">

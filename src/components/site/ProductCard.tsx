@@ -1,3 +1,4 @@
+import { catalogueUsd, catalogueCompareUsd } from "@/lib/catalogue-money";
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
 import { useState } from "react";
 import { productDiscount, savingsLabel } from "@/lib/product-discount";
@@ -20,7 +21,9 @@ export function ProductCard({
   const { locale = "en" } = useParams({ strict: false }) as { locale?: Locale };
   const { currency, formatMoney: formatGBP, formatSaving } = useMarketCurrency(locale);
   const p = getLocalizedProduct(rawProduct,locale);
-  const discount = productDiscount(p.priceGBP, p.comparePriceGBP);
+  const price = catalogueUsd(p);
+  const comparePrice = catalogueCompareUsd(p);
+  const discount = productDiscount(price, comparePrice);
   const toggleWish = useShop((s) => s.toggleWish);
   const isWished = useShop((s) => s.wishlist.includes(p.slug) || Boolean(p.colourOptions?.some(option => s.wishlist.includes(option.slug))));
 
@@ -98,15 +101,15 @@ export function ProductCard({
               <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.tagline}</p>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-sm">{formatGBP(p.priceGBP)}</div>
+              <div className="text-sm">{formatGBP(price)}</div>
               {discount && (
                 <div className="text-xs text-muted-foreground line-through">
-                  {formatGBP(p.comparePriceGBP!)}
+                  {formatGBP(comparePrice!)}
                 </div>
               )}
             </div>
           </div>
-          {discount && <p className="mt-1 text-xs text-emerald-800">{savingsLabel(locale, formatSaving(p.comparePriceGBP!, p.priceGBP), discount.percent)}</p>}
+          {discount && <p className="mt-1 text-xs text-emerald-800">{savingsLabel(locale, formatSaving(comparePrice!, price), discount.percent)}</p>}
         </Link>
       </article>
   );

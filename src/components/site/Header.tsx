@@ -1,3 +1,4 @@
+import { catalogueUsd } from "@/lib/catalogue-money";
 import { storefrontManagedCategories } from "@/lib/catalogCategories";
 import { useMarketCurrency, localeCurrency, type Currency } from "@/lib/market";
 import { useCartInventory } from "@/hooks/useCartInventory";
@@ -5,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState, useRouter } from "@tanstack/react-router";
 import {
   Globe,
+  ChevronDown,
   Heart,
   Menu,
   Minus,
@@ -35,6 +37,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -297,7 +301,7 @@ export function Header() {
   };
 
   const market = useMarketCurrency(activeLocale);
-  const { currency, setCurrency, formatLineMoney, formatCartTotal } = market;
+  const { currency, formatLineMoney, formatCartTotal } = market;
   const men = menLinks(activeLocale);
   const women = womenLinks(activeLocale);
   const managed=(audience: "men" | "women")=>storefrontManagedCategories(managedCategories, audience).map(category=>{
@@ -605,12 +609,10 @@ export function Header() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="mobile-currency" className="text-xs uppercase tracking-widest text-muted-foreground font-sans">Currency</label>
-                  <select id="mobile-currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="h-11 min-w-32 rounded-none border border-border bg-background px-3 text-sm" title={currency !== "GBP" ? market.rateInfo : "Payment currency"}>
-                    <option value="GBP">GBP £</option><option value="EUR">EUR €</option><option value="USD">USD $</option>
-                  </select>
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground font-sans">Currency</span>
+                  <CurrencyPicker market={market} />
                 </div>
-                {currency !== "GBP" && <CurrencyRateStatus market={market} />}
+                {currency !== "USD" && <CurrencyRateStatus market={market} />}
                 </div>
               </SheetContent>
             </Sheet>
@@ -665,10 +667,8 @@ export function Header() {
 
           {/* ── Icons: always at right edge ─────────────────────────── */}
           <div className="ml-auto flex items-center gap-0.5">
-            <div className="hidden lg:block relative"><select aria-label="Currency" value={currency} onChange={event => setCurrency(event.target.value as Currency)} className="hidden lg:block h-10 bg-transparent px-1 text-xs" title={currency !== "GBP" ? market.rateInfo : "Payment currency"}>
-              <option value="GBP">GBP £</option><option value="EUR">EUR €</option><option value="USD">USD $</option>
-            </select>
-            {currency !== "GBP" && !market.currencyReady && <div className="absolute right-0 top-full z-50 w-64 border bg-background p-3 shadow-lg"><CurrencyRateStatus market={market} /></div>}
+            <div className="hidden lg:block relative"><CurrencyPicker market={market} />
+            {currency !== "USD" && !market.currencyReady && <div className="absolute right-0 top-full z-50 w-64 border bg-background p-3 shadow-lg"><CurrencyRateStatus market={market} /></div>}
             </div>
             {/* Language dropdown */}
             <DropdownMenu>
@@ -829,7 +829,7 @@ export function Header() {
                                   <Plus className="h-3 w-3" />
                                 </button>
                               </div>
-                              <span className="text-sm">{formatLineMoney(item.priceGBP, item.qty)}</span>
+                              <span className="text-sm">{formatLineMoney(catalogueUsd(item), item.qty)}</span>
                             </div>
                           </div>
                         </div>
@@ -1017,4 +1017,28 @@ function CurrencyRateStatus({ market }: { market: ReturnType<typeof useMarketCur
     {market.rateError || market.rateInfo}
     {market.rateError && <button type="button" className="ml-2 underline min-h-11" onClick={() => void market.refreshPricing()}>Refresh exchange rate</button>}
   </div>;
+}
+
+const currencyChoices = [
+  { code: "USD", symbol: "$", label: "US dollar" },
+  { code: "GBP", symbol: "£", label: "British pound" },
+  { code: "EUR", symbol: "€", label: "Euro" },
+] as const;
+
+function CurrencyPicker({ market }: { market: ReturnType<typeof useMarketCurrency> }) {
+  const selected = currencyChoices.find(choice => choice.code === market.currency)!;
+  return <DropdownMenu modal={false}>
+    <DropdownMenuTrigger asChild>
+      <button type="button" aria-label={`Currency: ${selected.label}`} className="flex h-11 items-center gap-1.5 rounded-sm px-2 text-xs hover:bg-section focus:outline-none focus-visible:ring-1 focus-visible:ring-muted-foreground/60">
+        {selected.code} {selected.symbol}<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" sideOffset={6} className="z-[80] w-48 border-border bg-background p-1 shadow-lg">
+      <DropdownMenuRadioGroup value={market.currency} onValueChange={value => market.setCurrency(value as Currency)}>
+        {currencyChoices.map(choice => <DropdownMenuRadioItem key={choice.code} value={choice.code} className="min-h-10 gap-2 rounded-sm px-2 pl-8 text-xs">
+          <span className="font-medium">{choice.code} {choice.symbol}</span><span className="text-muted-foreground">{choice.label}</span>
+        </DropdownMenuRadioItem>)}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }

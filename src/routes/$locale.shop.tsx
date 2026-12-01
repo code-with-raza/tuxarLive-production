@@ -1,3 +1,4 @@
+import { catalogueUsd } from "@/lib/catalogue-money";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { z } from "zod";
@@ -108,9 +109,9 @@ function ShopPage() {
       list = list.filter((p) =>
         `${p.name} ${p.tagline}`.toLowerCase().includes(search.toLowerCase()),
       );
-    list = list.filter((p) => p.priceGBP <= maxPrice);
-    if (sortBy === "price-asc") list.sort((a, b) => a.priceGBP - b.priceGBP);
-    if (sortBy === "price-desc") list.sort((a, b) => b.priceGBP - a.priceGBP);
+    list = list.filter((p) => catalogueUsd(p) <= maxPrice);
+    if (sortBy === "price-asc") list.sort((a, b) => catalogueUsd(a) - catalogueUsd(b));
+    if (sortBy === "price-desc") list.sort((a, b) => catalogueUsd(b) - catalogueUsd(a));
     return list;
   }, [search, category, maxPrice, sortBy, locale, products]);
 

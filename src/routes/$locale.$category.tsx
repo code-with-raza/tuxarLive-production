@@ -93,6 +93,8 @@ function DynamicCategory() {
               description: r.description,
               category: r.category,
               priceGBP: r.price_pence / 100,
+              priceUSD: r.price_usd_cents == null ? undefined : r.price_usd_cents / 100,
+              comparePriceUSD: r.compare_price_usd_cents == null ? undefined : r.compare_price_usd_cents / 100,
               comparePriceGBP: r.compare_price_pence ? r.compare_price_pence / 100 : undefined,
               currency: "GBP",
               image: base?.image ?? images[0] ?? "",

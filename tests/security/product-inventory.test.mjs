@@ -1,3 +1,4 @@
+import { catalogueMoneyStub } from './helpers/market-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -65,7 +66,7 @@ test('real product route emits no frozen stock claims in initial HTML and live o
     const modules={
       '@tanstack/react-router':{createFileRoute:()=>config=>config},
       '@/lib/product-inventory':inventory,
-      '@/lib/market':{localeCurrency:()=> 'GBP'},
+      '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/market':{localeCurrency:()=> 'GBP'},
       '@/lib/local-catalogue':{getLocalCatalogueProduct:()=>undefined},
       '@/lib/seo':{absoluteUrl:path=>new URL(path,'https://tuxar.co.uk').href,localizedAlternates:()=>[]},
       '@/i18n/i18n':{getLocalizedSlug:slug=>slug,t:()=> 'Label'},

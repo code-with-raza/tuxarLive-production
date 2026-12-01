@@ -1,4 +1,4 @@
-import { marketStub } from './helpers/market-stub.mjs';
+import { catalogueMoneyStub, marketStub } from './helpers/market-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -140,7 +140,7 @@ async function routeRedirects(page, auth) {
   const effects = [], redirects = [];
   let component;
   const route = { useParams: () => ({ locale: 'en' }), useSearch: () => ({ returnTo: '/en/checkout' }) };
-  const modules = { '@/lib/market': marketStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
+  const modules = { '@/lib/market': marketStub, '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
     react: { ...require('react'), useEffect: fn => effects.push(fn), useState: initial => [initial, () => {}] },
     '@tanstack/react-router': { createFileRoute: () => options => { component = options.component; return route; }, useNavigate: () => options => redirects.push(options), Link: () => null },
     '@/hooks/useUser': { useUser: () => auth },

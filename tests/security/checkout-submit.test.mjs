@@ -1,4 +1,4 @@
-import { marketStub } from './helpers/market-stub.mjs';
+import { catalogueMoneyStub, marketStub } from './helpers/market-stub.mjs';
 import test from 'node:test';
 import * as delivery from '../../supabase/functions/_shared/delivery.ts';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ function checkout(result = { data: { url: 'https://checkout.stripe.com/c/pay/tes
   const states = [], effects = [], calls = [], destinations = [];
   let index = 0, component, form;
   const cart = [{ slug: 'test-jacket', size: 'M', color: 'Black', qty: 1, name: 'Test jacket', image: '/test.webp', priceGBP: 199 }];
-  const modules = { '@/lib/market': marketStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
+  const modules = { '@/lib/market': marketStub, '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
     react: { ...require('react'), useEffect: fn => effects.push(fn), useState(initial) { const i = index++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; } },
     '@tanstack/react-router': { createFileRoute: () => options => { component = options.component; return { useParams: () => ({ locale: 'en' }) }; }, useNavigate: () => () => {}, Link: () => null },
     '@/hooks/useUser': { useUser: () => ({ user: { firstName: 'Test', lastName: 'Customer', email: 'test@example.com', tuxarVerified: true }, isLoading: false }) },

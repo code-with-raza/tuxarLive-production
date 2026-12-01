@@ -96,7 +96,7 @@ test('family inventory preserves separate stock, purchase identity, prices and o
 });
 test('product page binds gallery and basket to the selected source colour, not filename matches',()=>{
  const route=fs.readFileSync('src/routes/$locale.product.$slug.tsx','utf8');
- assert.match(route,/gallery: selectedColour.gallery/);assert.match(route,/\.eq\("slug", purchaseSlug\)/);assert.match(route,/slug: purchaseSlug/);assert.match(route,/selectedColour\?\.priceGBP \?\? p.priceGBP/);
+ assert.match(route,/gallery: selectedColour.gallery/);assert.match(route,/\.eq\("slug", purchaseSlug\)/);assert.match(route,/slug: purchaseSlug/);assert.match(route,/catalogueUsd\(sourcePrice\)/);
 });
 test('legacy saved colours resolve to the parent without changing unrelated product identities',()=>{
  for(const member of family.members)assert.equal(api.parentProductSlug(member.slug),family.parentSlug);

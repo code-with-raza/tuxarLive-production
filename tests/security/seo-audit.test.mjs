@@ -1,4 +1,4 @@
-import { marketStub } from './helpers/market-stub.mjs';
+import { catalogueMoneyStub, marketStub } from './helpers/market-stub.mjs';
 import { relatedProducts, recommendationFamily, recommendationStyle } from '../../src/lib/related-products.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ const women = JSON.parse(await fs.readFile('src/data/products/local-womens-jacke
 const { COLLECTIONS, CATEGORY_META } = await evaluate('src/data/product-types.ts', { '@/assets': { getProductAsset: value => value } });
 const audience = await evaluate('src/lib/product-audience.ts', {});
 const recommendations = { relatedProducts };
-const modules = { '@/lib/market': marketStub, '@tanstack/react-router': router, '@/i18n/i18n': i18n, '@/lib/seo': seo, '@/lib/product-audience': audience, '@/data/products': { COLLECTIONS, CATEGORY_META, PRODUCTS: [...men, ...women] }, '@/lib/local-catalogue': { getLocalCatalogueProduct: slug => women.find(product => product.slug === slug) } };
+const modules = { '@/lib/market': {...marketStub,localeCurrency:()=> 'USD'}, '@/lib/catalogue-money': catalogueMoneyStub, '@tanstack/react-router': router, '@/i18n/i18n': i18n, '@/lib/seo': seo, '@/lib/product-audience': audience, '@/data/products': { COLLECTIONS, CATEGORY_META, PRODUCTS: [...men, ...women] }, '@/lib/local-catalogue': { getLocalCatalogueProduct: slug => women.find(product => product.slug === slug) } };
 
 test('real product loader keeps all four recommendations within the product audience in every locale', async () => {
   const approvedWomen = JSON.parse(await fs.readFile('src/data/products/approved-womens-catalogue.json','utf8')).products;
@@ -72,7 +72,7 @@ test('product canonicals and offer URLs use the canonical localized slug, never 
     assert.equal(head.meta.find(meta => meta.property === 'og:url').content, expected);
     const structured = JSON.parse(head.scripts[0].children);
     assert.equal(structured.offers.url, expected);
-    assert.equal(structured.offers.priceCurrency, locale === 'en' ? 'GBP' : 'EUR');
+    assert.equal(structured.offers.priceCurrency, 'USD');
     assert.equal(structured.aggregateRating, undefined);
   }
 });

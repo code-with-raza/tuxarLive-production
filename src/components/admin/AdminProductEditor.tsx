@@ -92,7 +92,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const { product_variants: _, product_images: __, ...values } = product;
+    const { product_variants: _, product_images: __, product_code: ___, ...values } = product;
     const result = await supabase
       .from("products")
       .update({ ...values, updated_at: new Date().toISOString() })
@@ -235,25 +235,26 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                   onChange={(e) => setProduct({ ...product, tagline: e.target.value })}
                 />
               </label>
+              {product.product_code && <p className="text-xs text-muted-foreground">Product code <code>{product.product_code}</code></p>}
               <div className="grid md:grid-cols-2 gap-4">
                 <label className="text-xs uppercase tracking-widest">
-                  Selling price (GBP / EUR)
+                  Selling price (USD)
                   <input
                     type="number"
                     min="0"
                     step=".01"
                     className={`${field} mt-2`}
-                    value={product.price_pence / 100}
+                    value={product.price_usd_cents / 100}
                     onChange={(e) =>
                       setProduct({
                         ...product,
-                        price_pence: Math.round(Number(e.target.value) * 100),
+                        price_usd_cents: Math.round(Number(e.target.value) * 100),
                       })
                     }
                   />
                 </label>
                 <label className="text-xs uppercase tracking-widest">
-                  Compare-at price (GBP / EUR){" "}
+                  Compare-at price (USD){" "}
                   <span className="normal-case tracking-normal text-muted-foreground">
                     (optional)
                   </span>
@@ -262,11 +263,11 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                     min="0"
                     step=".01"
                     className={`${field} mt-2`}
-                    value={product.compare_price_pence ? product.compare_price_pence / 100 : ""}
+                    value={product.compare_price_usd_cents == null ? "" : product.compare_price_usd_cents / 100}
                     onChange={(e) =>
                       setProduct({
                         ...product,
-                        compare_price_pence: e.target.value
+                        compare_price_usd_cents: e.target.value
                           ? Math.round(Number(e.target.value) * 100)
                           : null,
                       })

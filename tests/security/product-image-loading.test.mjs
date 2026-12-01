@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as jsxRuntime from 'react/jsx-runtime';
 import * as cloudinary from '../../src/lib/cloudinary.ts';
-import { marketStub } from './helpers/market-stub.mjs';
+import { catalogueMoneyStub, marketStub } from './helpers/market-stub.mjs';
 
 const code=ts.transpileModule(await fs.readFile('src/components/site/ProductCard.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 function images(node){
@@ -19,7 +19,7 @@ function card(priority=false,overrides={}){
   react:{useState(initial){const i=cursor++;if(!(i in states))states[i]=initial;return[states[i],value=>{states[i]=value}];}},
   'react/jsx-runtime':jsxRuntime,
   '@tanstack/react-router':{useParams:()=>({locale:'en'}),Link:'a'},
-  '@/lib/market':marketStub, '@/lib/product-discount':discounts,
+  '@/lib/market':marketStub, '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/product-discount':discounts,
   '@/store/shop':{useShop:selector=>selector({wishlist:[],toggleWish(){}})},
   '@/i18n/i18n':{getLocalizedProduct:p=>p,getLocalizedLink:()=>({to:'/en/product/test'})},
   '@/lib/cloudinary':cloudinary,'lucide-react':{Heart:()=>null},

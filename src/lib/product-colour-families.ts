@@ -33,7 +33,7 @@ export function groupColourProducts(products: Product[]): Product[] {
       if (!colour) throw new Error(`Colour mapping needs review: ${member.slug}`);
       return [{ slug: source.slug, colour: colour.name, hex: colour.hex, image: source.image,
         gallery: [...source.gallery], sizes: [...source.sizes], priceGBP: source.priceGBP,
-        comparePriceGBP: source.comparePriceGBP, name: source.name, tagline: source.tagline,
+        comparePriceGBP: source.comparePriceGBP, priceUSD: source.priceUSD, comparePriceUSD: source.comparePriceUSD, name: source.name, tagline: source.tagline,
         description: source.description, specs: source.specs }];
     });
     return [{ ...product, name: family.name, seoTitle: `${family.name} | Tuxar`, colourOptions: options,
@@ -60,7 +60,7 @@ export function colourFamilyInventory(product: Product, rows: { slug: string; pr
     if (!expected.includes(row.slug)) return [];
     const option = product.colourOptions?.find(option => option.slug === row.slug);
     return validatedInventory(row.product_variants)
-      .map(variant => ({ ...variant, ...(option ? { sourceSlug: row.slug, priceGBP: option.priceGBP } : {}) }));
+      .map(variant => ({ ...variant, ...(option ? { sourceSlug: row.slug, priceGBP: option.priceGBP, priceUSD: option.priceUSD } : {}) }));
   });
   const owners = new Map<string, string>();
   for (const variant of combined) {

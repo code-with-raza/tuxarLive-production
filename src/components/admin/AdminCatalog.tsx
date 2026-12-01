@@ -14,7 +14,9 @@ import { PRODUCTS as STOREFRONT_PRODUCTS } from "@/data/products";
 import { getLocalCatalogueProduct, LOCAL_JACKET_PRODUCTS } from "@/lib/local-catalogue";
 import { AdminMediaManager } from "@/components/admin/AdminMediaManager";
 import { categoryLabel, categoryIncludes } from "@/lib/catalogCategories";
-import { formatCataloguePrice } from "@/lib/order-money";
+import { formatOrderAmount } from "@/lib/order-money";
+import { legacyCatalogueCents } from "@/lib/catalogue-money";
+import { cloudinaryUrl } from "@/lib/cloudinary";
 import { normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
 
 // Reviewing local drafts must never make the existing database import button
@@ -28,6 +30,9 @@ type ProductRow = {
   category: string;
   product_collections?: { collection_slug: string }[];
   price_pence: number;
+  price_usd_cents?: number;
+  product_code?: string;
+  product_images?: { url: string; position: number }[];
   status: string;
   product_variants: { stock: number }[];
 };
@@ -90,17 +95,23 @@ export function AdminCatalog() {
     if (products.length && Number.isFinite(offset) && offset > 0 && offset < 10000000) window.scrollTo(0,offset);
   }, [products.length]);
   const load = useCallback(async () => {
-    let query = supabase
-      .from("products")
-      .select("id,slug,name,category,price_pence,status,product_variants(stock),product_collections(collection_slug)")
-      .order("created_at", { ascending: false });
-    if (statusView !== "all") query = query.eq("status", statusView);
-    const { data, error } = await query;
-    if (error) toast.error(error.message);
-    else setProducts([
-      ...((data ?? []) as ProductRow[]),
-      ...previewAdminRows(data ?? [], LOCAL_JACKET_PRODUCTS, statusView),
-    ]);
+    const rows: ProductRow[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      let query = supabase.from("products")
+        .select("id,slug,name,category,price_pence,price_usd_cents,product_code,status,product_images(url,position),product_variants(stock),product_collections(collection_slug)")
+        .order("created_at", { ascending: false }).order("id")
+        .range(offset, offset + pageSize - 1);
+      if (statusView !== "all") query = query.eq("status", statusView);
+      const { data, error } = await query;
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      rows.push(...((data ?? []) as ProductRow[]));
+      if (!data || data.length < pageSize) break;
+    }
+    setProducts([...rows, ...previewAdminRows(rows, LOCAL_JACKET_PRODUCTS, statusView)]);
   }, [statusView]);
   useEffect(() => {
     void load();
@@ -125,7 +136,7 @@ export function AdminCatalog() {
         slug: form.slug,
         name: form.name,
         category: form.category,
-        price_pence: Math.round(Number(form.price) * 100),
+        price_usd_cents: Math.round(Number(form.price) * 100),
         tagline: form.tagline,
         description: form.description,
         material: form.material,
@@ -285,10 +296,10 @@ export function AdminCatalog() {
   const visibleProducts = products.filter((product) => {
     const needle = normaliseCatalogueSearch(search);
     const stock = product.product_variants.reduce((total, variant) => total + variant.stock, 0);
-    const price = product.price_pence / 100;
+    const price = (product.price_usd_cents ?? legacyCatalogueCents(product.price_pence)) / 100;
     return (
       (!needle ||
-        [product.name, product.slug, product.category, product.status].some((value) =>
+        [product.name, product.slug, product.product_code ?? "", product.category, product.status].some((value) =>
           normaliseCatalogueSearch(value).includes(needle),
         )) &&
       (categoryFilter === "all" || categoryIncludes(categoryFilter, product.category, product.product_collections)) &&
@@ -404,7 +415,7 @@ export function AdminCatalog() {
             step="0.01"
             type="number"
             className={field}
-            placeholder="Price (GBP / EUR)"
+            placeholder="Price (USD)"
             value={form.price}
             onChange={(e) => set("price", e.target.value)}
           />
@@ -541,7 +552,7 @@ export function AdminCatalog() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, handle or status"
+              placeholder="Search name, handle, code or status"
               className="h-11 w-full border bg-background pl-10 pr-3 text-sm"
             />
           </label>
@@ -575,7 +586,7 @@ export function AdminCatalog() {
               min="0"
               value={minPrice}
               onChange={(event) => setMinPrice(event.target.value)}
-              placeholder="Min price"
+              placeholder="Min USD"
               className={field}
             />
             <input
@@ -583,7 +594,7 @@ export function AdminCatalog() {
               min="0"
               value={maxPrice}
               onChange={(event) => setMaxPrice(event.target.value)}
-              placeholder="Max price"
+              placeholder="Max USD"
               className={field}
             />
           </div>
@@ -595,19 +606,27 @@ export function AdminCatalog() {
             <tr className="text-left text-[10px] uppercase tracking-widest">
               <th className="p-4">Product</th>
               <th className="p-4">Category</th>
-              <th className="p-4">Price</th>
+              <th className="p-4">Price (USD)</th>
               <th className="p-4">Stock</th>
               <th className="p-4">Status</th>
               <th className="p-4">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {visibleProducts.map((p) => (
+            {visibleProducts.map((p) => {
+              const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? PRODUCTS.find(source => source.slug === p.slug)?.image;
+              return (
               <tr key={p.id} className="border-t">
                 <td className="p-4">
-                  <strong>{p.name}</strong>
-                  {p.id.startsWith("preview--") && <span className="block text-xs text-muted-foreground">Local preview · not published</span>}
-                  <span className="block text-xs text-muted-foreground">/{p.slug}</span>
+                  <div className="flex items-center gap-3">
+                    {image ? <img src={cloudinaryUrl(image, { width: 96, height: 120, crop: "fit" })} alt="" width={40} height={50} loading="lazy" decoding="async" className="h-[50px] w-10 shrink-0 object-contain bg-section" /> : <span aria-hidden="true" className="h-[50px] w-10 shrink-0 bg-section" />}
+                    <div className="min-w-0">
+                      <strong>{p.name}</strong>
+                      {p.product_code && <code className="block text-xs text-muted-foreground">{p.product_code}</code>}
+                      {p.id.startsWith("preview--") && <span className="block text-xs text-muted-foreground">Local preview · not published</span>}
+                      <span className="block text-xs text-muted-foreground">/{p.slug}</span>
+                    </div>
+                  </div>
                 </td>
                 <td className="p-4">
                   <select
@@ -624,7 +643,7 @@ export function AdminCatalog() {
                     ))}
                   </select>
                 </td>
-                <td className="p-4">{formatCataloguePrice(p.price_pence)}</td>
+                <td className="p-4">{formatOrderAmount(p.price_usd_cents ?? legacyCatalogueCents(p.price_pence), "USD")}</td>
                 <td className="p-4">{p.product_variants.reduce((n, v) => n + v.stock, 0)}</td>
                 <td className="p-4 capitalize">{p.status}</td>
                 <td className="p-4">
@@ -647,7 +666,8 @@ export function AdminCatalog() {
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

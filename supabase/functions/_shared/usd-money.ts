@@ -2,6 +2,18 @@ export type QuoteCurrency = "USD" | "EUR";
 // Missing currency is accepted for previously issued USD quotes only.
 export type UsdRate = { version: 1; currency?: QuoteCurrency; rateE8: number; date: string; expiresAt: number };
 export type UsdQuote = UsdRate & { token: string };
+export const RATE_SCALE = 100000000;
+export const CATALOGUE_CUTOVER_RATE = 131000000;
+
+/** Convert USD cents through same-base reference rates, rounding once per unit. */
+export function fromUsdMinor(usdCents: number, gbpToUsd: number, gbpToTarget: number): number {
+  if (!Number.isSafeInteger(usdCents) || usdCents < 0 || !Number.isSafeInteger(gbpToUsd) || gbpToUsd <= 0 ||
+      !Number.isSafeInteger(gbpToTarget) || gbpToTarget <= 0) throw new Error("Invalid conversion amount");
+  const denominator = BigInt(gbpToUsd);
+  const result = Number((BigInt(usdCents) * BigInt(gbpToTarget) + denominator / 2n) / denominator);
+  if (!Number.isSafeInteger(result) || result > 2147483647) throw new Error("Conversion amount exceeds the limit");
+  return result;
+}
 
 export function validUsdRate(value: unknown, now = Date.now()): value is UsdRate {
   const row = value as UsdRate | null;

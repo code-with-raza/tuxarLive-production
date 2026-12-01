@@ -90,7 +90,7 @@ export function syncMetaPage() {
   }
   if (product?.page === pathname && lastProductPage !== pathname) {
     lastProductPage = pathname;
-    send("ViewContent", contents([product.item], product.item.item_price, "GBP"));
+    send("ViewContent", contents([product.item], product.item.item_price, "USD"));
   }
 }
 
@@ -103,14 +103,14 @@ function contents(items: Item[], value: number, currency: string) {
     contents: items, num_items: items.reduce((sum, item) => sum + item.quantity, 0), value, currency };
 }
 
-export function trackMetaProduct(id: string, priceGBP: number) {
-  product = { page: window.location.pathname, item: { id, quantity: 1, item_price: priceGBP } };
+export function trackMetaProduct(id: string, priceUSD: number) {
+  product = { page: window.location.pathname, item: { id, quantity: 1, item_price: priceUSD } };
   syncMetaPage();
 }
 
-export function trackMetaAddToCart(id: string, priceGBP: number, quantity: number) {
+export function trackMetaAddToCart(id: string, priceUSD: number, quantity: number) {
   if (!canTrack() || !publicTrackingPath(window.location.pathname) || hasPrivateQuery(window.location.search) || !injectMeta()) return;
-  send("AddToCart", contents([{ id, quantity, item_price: priceGBP }], Math.round(priceGBP * 100) * quantity / 100, "GBP"));
+  send("AddToCart", contents([{ id, quantity, item_price: priceUSD }], Math.round(priceUSD * 100) * quantity / 100, "USD"));
 }
 
 export function trackMetaCheckout(items: Item[], value: number, currency: string) {

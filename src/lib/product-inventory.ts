@@ -6,6 +6,7 @@ export interface ProductVariantStock {
   active: boolean;
   sourceSlug?: string;
   priceGBP?: number;
+  priceUSD?: number;
 }
 
 /** Invalid or unavailable inventory is unknown, never zero stock. */
@@ -37,7 +38,7 @@ export function inventoryOffers(rows: ProductVariantStock[], price: number, curr
     variantUrl.searchParams.set("color", row.color);
     return {
       "@type": "Offer", name: `${row.color} / ${row.size}`,
-      price: row.priceGBP ?? price, priceCurrency: currency, itemCondition: "https://schema.org/NewCondition",
+      price: (currency === "USD" ? row.priceUSD : row.priceGBP) ?? price, priceCurrency: currency, itemCondition: "https://schema.org/NewCondition",
       availability: `https://schema.org/${row.stock > 0 ? "InStock" : "OutOfStock"}`,
       url: variantUrl.href,
     };

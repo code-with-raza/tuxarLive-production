@@ -21,12 +21,15 @@ export function useCartInventory(cart: InventoryCartLine[]) {
       void Promise.all(selected.map(async ([slug, size, color]) => {
       try {
         const { data, error } = await supabase.from("products")
-          .select("price_pence,compare_price_pence,product_variants!inner(size,color,stock,active)").eq("slug", slug).eq("status", "active")
+          .select("price_pence,compare_price_pence,price_usd_cents,compare_price_usd_cents,product_variants!inner(size,color,stock,active)").eq("slug", slug).eq("status", "active")
           .eq("product_variants.size", size).eq("product_variants.color", color).eq("product_variants.active", true).maybeSingle();
         if (error) return null;
         const price = data?.price_pence;
         if (active && requestVersion === version && data && Number.isSafeInteger(price) && price >= 0) useShop.getState().updatePrice(slug, price / 100,
-          data.compare_price_pence > price ? data.compare_price_pence / 100 : undefined, { size, color });
+          data.compare_price_pence > price ? data.compare_price_pence / 100 : undefined, { size, color }, data.price_usd_cents == null ? undefined : {
+            priceUSD: data.price_usd_cents / 100,
+            comparePriceUSD: data.compare_price_usd_cents > data.price_usd_cents ? data.compare_price_usd_cents / 100 : undefined,
+          });
         return [variantKey({ slug, size, color }), data?.product_variants?.[0]?.stock ?? 0] as const;
       } catch { return null; }
       })).then((rows) => { if (active && requestVersion === version) setStock(Object.fromEntries(rows.filter((row) => row !== null))); });

@@ -22,7 +22,7 @@ export type Category =
   | "flight_jacket";
 
 export interface Product {
-  colourOptions?: { slug: string; colour: string; hex: string; image: string; gallery: string[]; sizes: string[]; priceGBP: number; comparePriceGBP?: number; name: string; tagline: string; description: string; specs: { label: string; value: string }[] }[];
+  colourOptions?: { slug: string; colour: string; hex: string; image: string; gallery: string[]; sizes: string[]; priceGBP: number; comparePriceGBP?: number; priceUSD?: number; comparePriceUSD?: number; name: string; tagline: string; description: string; specs: { label: string; value: string }[] }[];
   audience?: "men" | "women" | "both";
   seoTitle?: string;
   seoDescription?: string;
@@ -32,6 +32,8 @@ export interface Product {
   category: Category;
   priceGBP: number;
   comparePriceGBP?: number;
+  priceUSD?: number;
+  comparePriceUSD?: number;
   currency: "GBP";
   image: string;
   gallery: string[];

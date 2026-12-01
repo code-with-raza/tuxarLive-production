@@ -37,29 +37,57 @@ async function market({fails=false}={}) {
  const document={get cookie(){return [...jar].map(([k,v])=>`${k}=${v}`).join('; ')},set cookie(value){const[k,v]=value.split(';')[0].split('=');jar.set(k,v)}};
  const source=ts.transpileModule(await fs.readFile('src/lib/market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.ok(['EUR','USD'].includes(options.body.currency));return fails?{data:null,error:new Error('offline')}:{data:options.body.currency==='EUR'?eur:signed,error:null}}}};
- vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:()=>1,clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
+ vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:()=>1,clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('catalogue-money')?{catalogueUsd:item=>item.priceUSD}:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
  return {...exports,get calls(){return calls}};
 }
-test('GBP is the default and both converted currencies use the signed rate through the bag',async()=>{
+test('USD is the default and GBP/EUR use signed reference rates through the bag',async()=>{
  const api=await market();
- assert.equal(api.useMarketCurrency('en').formatMoney(150),'£150');
- assert.equal(api.useMarketCurrency('de').currency,'GBP');
- api.setCurrency('EUR');assert.equal(api.useMarketCurrency('en').formatMoney(150),'—');
+ assert.equal(api.useMarketCurrency('en').formatMoney(196.07),'$196.07');
+ assert.equal(api.useMarketCurrency('de').currency,'USD');
  assert.equal(api.calls,0);
- api.setCurrency('USD');let usd=api.useMarketCurrency('en');assert.equal(usd.currencyReady,false);assert.equal(usd.formatMoney(150),'—');
+ api.setCurrency('EUR');assert.equal(api.useMarketCurrency('en').formatMoney(196.07),'—');
  await Promise.all([api.refreshExchangePricing('USD'),api.refreshExchangePricing('EUR')]);
- usd=api.useMarketCurrency('en');assert.equal(api.calls,2);
- assert.equal(usd.formatMoney(150),'$196.07');assert.equal(usd.formatLineMoney(10.01,3),'$39.24');
- assert.equal(usd.formatCartTotal([{priceGBP:10.01,qty:3}]),'$39.24');
- assert.equal(usd.formatSaving(1,0.01),'$1.30');assert.equal(usd.currency,'USD');
- api.setCurrency('EUR');const eur=api.useMarketCurrency('en');
- assert.equal(eur.formatMoney(150),'€176.15');assert.equal(eur.formatLineMoney(150,2),'€352.30');
- assert.equal(eur.formatSaving(200,150),'€58.71');assert.equal(api.useMarketCurrency('de').currency,'EUR');
- api.setCurrency('GBP');assert.equal(api.useMarketCurrency('en').formatMoney(150),'£150');
+ const eur=api.useMarketCurrency('en');
+ assert.equal(eur.formatMoney(196.07),'€176.15');
+ assert.equal(eur.formatLineMoney(196.07,2),'€352.30');
+ assert.equal(eur.formatCartTotal([{priceUSD:196.07,qty:2}]),'€352.30');
+ assert.equal(api.calls,2);
+ api.setCurrency('GBP');assert.equal(api.useMarketCurrency('en').formatMoney(196.07),'£150.00');
 });
-test('rate lookup failure shows no invented dollar price and cannot become payment-ready',async()=>{
- const api=await market({fails:true});api.setCurrency('USD');api.useMarketCurrency('en');await api.refreshExchangePricing('USD');
- const usd=api.useMarketCurrency('en');assert.equal(usd.currencyReady,false);assert.equal(usd.formatMoney(150),'—');assert.ok(usd.rateError);
+test('rate lookup failure blocks conversion while native USD remains available',async()=>{
+ const api=await market({fails:true});api.setCurrency('GBP');api.useMarketCurrency('en');await api.refreshExchangePricing('USD');
+ const gbp=api.useMarketCurrency('en');assert.equal(gbp.currencyReady,false);assert.equal(gbp.formatMoney(150),'—');assert.ok(gbp.rateError);
+ api.setCurrency('USD');
+ assert.equal(api.useMarketCurrency('en').formatMoney(150),'$150.00');
+ assert.equal(api.useMarketCurrency('en',true).currencyReady,false);
+});
+
+test('catalogue migration assigns a durable product code and preserves existing records',async()=>{
+ const db=new PGlite();
+ try {
+  await db.exec(`create role anon; create role authenticated;
+    create table products (id integer primary key, name text, price_pence integer not null, compare_price_pence integer, stock integer);
+    create table orders (total_pence integer);
+    insert into products values (1,'Original',15000,20000,6),(2,'Other',5000,null,4);
+    insert into orders values (15000);`);
+  await db.exec(await fs.readFile('supabase/migrations/202612010002_usd_catalogue.sql','utf8'));
+  const {rows:[original,other]}=await db.query('select * from products order by id');
+  assert.match(original.product_code,/^TX-\d{8}$/);
+  assert.notEqual(original.product_code,other.product_code);
+  assert.equal(original.price_usd_cents,19650);
+  assert.equal(original.compare_price_usd_cents,26200);
+  await db.exec(`update products set name='New name', product_code='other', price_usd_cents=29999, compare_price_usd_cents=null where id=1;
+    insert into products (id,name,price_usd_cents) values (3,'New',9900);
+    insert into products (id,name,price_pence) values (4,'Import',10000);`);
+  const {rows:[edited,,created,imported]}=await db.query('select * from products order by id');
+  assert.equal(edited.product_code,original.product_code);
+  assert.equal(edited.stock,6);
+  assert.equal(edited.price_usd_cents,29999);
+  assert.equal(edited.compare_price_pence,null);
+  assert.equal(created.price_usd_cents,9900);
+  assert.equal(imported.price_usd_cents,13100);
+  assert.equal((await db.query('select total_pence from orders')).rows[0].total_pence,15000);
+ } finally { await db.close(); }
 });
 
 test('bag price refresh updates only the selected size and colour',async()=>{

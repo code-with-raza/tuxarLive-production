@@ -1,3 +1,4 @@
+import { catalogueUsd, catalogueCompareUsd } from "@/lib/catalogue-money";
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
 import { createFileRoute, Link, notFound, redirect, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -195,9 +196,9 @@ export const Route = createFileRoute("/$locale/product/$slug")({
             brand: { "@type": "Brand", name: "Tuxar" },
             category: p.category,
             color: p.colors.map((item) => item.name).join(", "),
-            ...(!getLocalCatalogueProduct(p.slug) ? { offers: !import.meta.env.SSR && p.inventory ? inventoryOffers(p.inventory, p.priceGBP, localeCurrency(params.locale), fullUrl) : {
+            ...(!getLocalCatalogueProduct(p.slug) ? { offers: !import.meta.env.SSR && p.inventory ? inventoryOffers(p.inventory, catalogueUsd(p), localeCurrency(params.locale), fullUrl) : {
               "@type": "Offer",
-              price: p.priceGBP,
+              price: catalogueUsd(p),
               priceCurrency: localeCurrency(params.locale),
               itemCondition: "https://schema.org/NewCondition",
               url: fullUrl,
@@ -287,8 +288,9 @@ function ProductDetail() {
   currentSelection.current = { size, color };
   const [availableColors, setAvailableColors] = useState(p.colors);
   const [availableSizes, setAvailableSizes] = useState(p.sizes);
-  const livePrice = selectedColour?.priceGBP ?? p.priceGBP;
-  const comparePrice = (selectedColour ? selectedColour.comparePriceGBP : p.comparePriceGBP) ?? null;
+  const sourcePrice = selectedColour ?? p;
+  const livePrice = catalogueUsd(sourcePrice);
+  const comparePrice = catalogueCompareUsd(sourcePrice) ?? null;
   const discount = productDiscount(livePrice, comparePrice);
   const [inventoryLoading, setInventoryLoading] = useState(import.meta.env.SSR || (!p.inventory && !initialInventoryError));
   const [inventoryError, setInventoryError] = useState(initialInventoryError);
@@ -401,7 +403,7 @@ function ProductDetail() {
     const url = absoluteUrl(`/${locale}/product/${getLocalizedSlug(canonicalSlug, "product", locale)}`);
     const offers = inventoryLoading || inventoryError
       ? { "@type": "Offer", price: livePrice, priceCurrency: localeCurrency(locale), url }
-      : inventoryOffers(variants, p.priceGBP, localeCurrency(locale), url);
+      : inventoryOffers(variants, catalogueUsd(p), localeCurrency(locale), url);
     for (const script of document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')) {
       try {
         const data = JSON.parse(script.textContent || "null");
@@ -411,7 +413,7 @@ function ProductDetail() {
         }
       } catch { /* Other structured data is unrelated to this offer. */ }
     }
-  }, [canonicalSlug, variants, inventoryLoading, inventoryError, livePrice, p.priceGBP, locale]);
+  }, [canonicalSlug, variants, inventoryLoading, inventoryError, livePrice, p, locale]);
 
   useEffect(() => {
     if (!variants.length) return;
@@ -489,8 +491,10 @@ function ProductDetail() {
       slug: purchaseSlug,
       name: p.name,
       image: galleryImage === sizeChart?.src ? primaryImage : (galleryImage ?? primaryImage),
-      priceGBP: livePrice,
-      comparePriceGBP: discount ? comparePrice! : undefined,
+      priceGBP: sourcePrice.priceGBP,
+      comparePriceGBP: sourcePrice.comparePriceGBP,
+      priceUSD: livePrice,
+      comparePriceUSD: discount ? comparePrice! : undefined,
       size,
       color,
       qty: safeQty,
@@ -498,14 +502,14 @@ function ProductDetail() {
     trackMetaAddToCart(purchaseSlug, livePrice, safeQty);
     trackEvent("add_to_cart", {
       currency: "GBP",
-      value: livePrice * safeQty,
+      value: sourcePrice.priceGBP * safeQty,
       items: [
         {
           item_id: canonicalSlug,
           item_name: p.name,
           item_category: p.category,
           item_variant: `${color} / ${size}`,
-          price: livePrice,
+          price: sourcePrice.priceGBP,
           quantity: safeQty,
         },
       ],

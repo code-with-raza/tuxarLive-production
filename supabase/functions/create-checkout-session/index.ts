@@ -1,6 +1,6 @@
 import { secureServe, HttpError } from "../_shared/http.ts";
 import { verifyUsdQuote } from "../_shared/usd-quote.ts";
-import { usdMinor } from "../_shared/usd-money.ts";
+import { fromUsdMinor, RATE_SCALE, usdMinor } from "../_shared/usd-money.ts";
 import { estimatedDeliveryWindow, getDeliveryOption, getDeliveryCountry, DELIVERY_COUNTRIES } from "../_shared/delivery.ts";
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -55,9 +55,14 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     if (!destination) return json({ error: "Delivery is available to the United Kingdom, Germany, Spain, France and Italy" }, 400);
     const shippingMethod = "STANDARD";
     if (payload.currency !== undefined && !isCurrency(payload.currency)) return json({error:"Unsupported payment currency"},400);
-    const currency = payload.currency ?? "GBP";
-    const exchangeQuote = currency !== "GBP" ? await verifyUsdQuote(payload.exchangeQuoteToken ?? payload.usdQuoteToken, serviceRoleKey, Date.now(), currency) : null;
-    if (exchangeQuote && exchangeQuote.expiresAt - Date.now() < 35 * 60000) return json({ error: "Refresh the exchange rate before opening secure payment." }, 409);
+    const currency = payload.currency ?? "USD";
+    const usdQuote = await verifyUsdQuote(payload.usdQuoteToken, serviceRoleKey);
+    const eurQuote = currency === "EUR" ? await verifyUsdQuote(payload.exchangeQuoteToken, serviceRoleKey, Date.now(), "EUR") : null;
+    if (eurQuote && eurQuote.date !== usdQuote.date) return json({ error: "Exchange rates are updating. Refresh pricing." }, 409);
+    const expiry = Math.min(usdQuote.expiresAt, eurQuote?.expiresAt ?? usdQuote.expiresAt);
+    if (expiry - Date.now() < 35 * 60000) return json({ error: "Refresh the exchange rate before opening secure payment." }, 409);
+    const paymentRate = currency === "USD" ? usdQuote.rateE8 : eurQuote?.rateE8 ?? RATE_SCALE;
+    const exchangeQuote = currency === "USD" ? usdQuote : eurQuote;
     if (!customerName || !customerEmail.includes("@") || !customerPhone || !streetAddress || !city || !postalCode || !country) {
       return json({ error: "Complete shipping details are required" }, 400);
     }
@@ -73,19 +78,20 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
         throw new Error("Cart contains an invalid product or quantity");
       }
-      const query = new URLSearchParams({ slug: `eq.${String(item.slug || "")}`, status: "eq.active", select: "name,price_pence,product_variants!inner(sku,size,color,stock,active)" });
+      const query = new URLSearchParams({ slug: `eq.${String(item.slug || "")}`, status: "eq.active", select: "name,price_usd_cents,product_variants!inner(sku,size,color,stock,active)" });
       query.set("product_variants.size", `eq.${text(item.size, 30)}`); query.set("product_variants.color", `eq.${text(item.color, 50)}`); query.set("product_variants.active", "eq.true");
       const response = await fetch(`${supabaseUrl}/rest/v1/products?${query}`, { headers: databaseHeaders });
       const rows = await response.json(); const row = rows?.[0]; const variant = row?.product_variants?.[0];
       if (!response.ok || !row || !variant || variant.stock < quantity) throw new Error(`${item.size || "Selected"} ${item.color || "variant"} is no longer available`);
       // The admin's current catalogue price is authoritative; legacy SKU prices can predate edits.
-      const baseUnitAmount = row.price_pence;
-      if (!Number.isSafeInteger(baseUnitAmount) || baseUnitAmount < 0) throw new Error("Product pricing could not be checked");
-      const product: CatalogItem = { name: row.name, unitAmount: exchangeQuote ? usdMinor(baseUnitAmount, exchangeQuote.rateE8) : baseUnitAmount };
+      const usdUnitAmount = row.price_usd_cents;
+      if (!Number.isSafeInteger(usdUnitAmount) || usdUnitAmount < 0) throw new Error("Product pricing could not be checked");
+      const baseUnitAmount = fromUsdMinor(usdUnitAmount, usdQuote.rateE8, RATE_SCALE);
+      const product: CatalogItem = { name: row.name, unitAmount: fromUsdMinor(usdUnitAmount, usdQuote.rateE8, paymentRate) };
       return { item, product, quantity, sku: variant.sku, baseUnitAmount };
     }));
     const subtotalPence = validatedItems.reduce((sum, row) => sum + row.product.unitAmount * row.quantity, 0);
-    const shippingPence = exchangeQuote ? usdMinor(deliveryOption.pricePence, exchangeQuote.rateE8) : deliveryOption.pricePence;
+    const shippingPence = usdMinor(deliveryOption.pricePence, paymentRate);
     const baseSubtotalPence = validatedItems.reduce((sum, row) => sum + row.baseUnitAmount * row.quantity, 0);
     const orderNumber = `TX-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
@@ -96,21 +102,19 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     if (!profileResponse.ok || !verifiedProfile?.length) return json({ error: "Complete Tuxar email verification before checkout" }, 403);
 
     let exchangeDiscount = 0;
-    if (exchangeQuote) {
-      if (payload.couponCode) {
-        const previewResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/preview_usd_coupon`, {
-          method: "POST", headers: databaseHeaders,
-          body: JSON.stringify({ supplied_code: payload.couponCode, base_subtotal_pence: baseSubtotalPence, usd_subtotal_cents: subtotalPence, rate_e8: exchangeQuote.rateE8 }),
-        });
-        const preview = await previewResponse.json();
-        if (!previewResponse.ok) return json({ error: preview.message || "Coupon could not be applied" }, 400);
-        exchangeDiscount = preview.discountPence;
-        if (!Number.isSafeInteger(exchangeDiscount) || exchangeDiscount < 0 || exchangeDiscount > subtotalPence) throw new Error("Invalid discount");
-      }
-      // Detect stale catalogue prices, manipulated display rates and rounding mismatches before reserving an order.
-      if (!Number.isSafeInteger(payload.expectedTotalMinor) || payload.expectedTotalMinor !== subtotalPence + shippingPence - exchangeDiscount) {
-        return json({ error: "Your converted total changed. Refresh your bag and review the updated prices before paying." }, 409);
-      }
+    if (payload.couponCode) {
+      const previewResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/preview_usd_coupon`, {
+        method: "POST", headers: databaseHeaders,
+        body: JSON.stringify({ supplied_code: payload.couponCode, base_subtotal_pence: baseSubtotalPence, usd_subtotal_cents: subtotalPence, rate_e8: paymentRate }),
+      });
+      const preview = await previewResponse.json();
+      if (!previewResponse.ok) return json({ error: preview.message || "Coupon could not be applied" }, 400);
+      exchangeDiscount = preview.discountPence;
+      if (!Number.isSafeInteger(exchangeDiscount) || exchangeDiscount < 0 || exchangeDiscount > subtotalPence) throw new Error("Invalid discount");
+    }
+    // Detect stale catalogue prices and rounding mismatches before reserving an order.
+    if (!Number.isSafeInteger(payload.expectedTotalMinor) || payload.expectedTotalMinor !== subtotalPence + shippingPence - exchangeDiscount) {
+      return json({ error: "Your total changed. Refresh your bag and review the updated prices before paying." }, 409);
     }
 
     const delivery = estimatedDeliveryWindow(new Date(), deliveryOption.maxDays);
@@ -154,7 +158,7 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
       const couponResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/redeem_order_coupon_for_user`, { method:"POST", headers:databaseHeaders, body:JSON.stringify({target_order:orderId,supplied_code:payload.couponCode,customer_user:context.user!.id}) });
       const coupon = await couponResponse.json();
       if (!couponResponse.ok) return json({error:coupon.message||"Coupon could not be applied"},400);
-      if (exchangeQuote && coupon.discountPence !== exchangeDiscount) return json({ error: "Your discount changed. Review your converted total before paying." }, 409);
+      if (coupon.discountPence !== exchangeDiscount) return json({ error: "Your discount changed. Review your converted total before paying." }, 409);
       const couponParams=new URLSearchParams({duration:"once",amount_off:String(coupon.discountPence),currency:currency.toLowerCase(),name:`Tuxar ${coupon.code}`});
       const stripeCouponResponse=await fetch("https://api.stripe.com/v1/coupons",{method:"POST",headers:{Authorization:`Bearer ${stripeSecret}`,"Content-Type":"application/x-www-form-urlencoded"},body:couponParams});
       const stripeCoupon=await stripeCouponResponse.json();
@@ -182,7 +186,7 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     params.set("mode", "payment");
     // Converted payments use the server-verified quote above.
     params.set("adaptive_pricing[enabled]", "false");
-    if (exchangeQuote) params.set("expires_at", String(Math.floor(exchangeQuote.expiresAt / 1000)));
+    params.set("expires_at", String(Math.floor(expiry / 1000)));
     params.set("locale", locale);
     params.set("customer_email", customerEmail);
     params.set("client_reference_id", orderNumber);

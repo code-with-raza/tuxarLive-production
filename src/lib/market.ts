@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { publicSupabase } from "./supabase";
-import { usdMinor, validUsdRate, type QuoteCurrency, type UsdQuote } from "../../supabase/functions/_shared/usd-money";
+import { fromUsdMinor, RATE_SCALE, validUsdRate, type QuoteCurrency, type UsdQuote } from "../../supabase/functions/_shared/usd-money";
+import { catalogueUsd, type CataloguePrice } from "./catalogue-money";
 export type Currency = "GBP" | "EUR" | "USD";
 const listeners = new Set<() => void>();
 const valid = (value: unknown): value is Currency => value === "GBP" || value === "EUR" || value === "USD";
@@ -18,7 +19,11 @@ function acceptQuote(currency: QuoteCurrency, quote: UsdQuote) {
   if (!validUsdRate(quote) || (quote.currency ?? "USD") !== currency || typeof quote.token !== "string" || quote.token.length > 2048) throw new Error("Invalid exchange rate quote");
   clearTimeout(timers.get(currency));
   publishQuote(currency, { quote, loading: false, error: null });
-  timers.set(currency, setTimeout(() => publishQuote(currency, { quote, loading: false, error: "Pricing expired. Refresh the rate and review your total." }), Math.max(1, quote.expiresAt - Date.now())));
+  timers.set(currency, setTimeout(() => {
+    const selectedCurrency = selected() ?? "USD";
+    if (selectedCurrency !== "USD" && (currency === "USD" || selectedCurrency === currency)) void refreshExchangePricing(currency);
+    else publishQuote(currency, { quote: null, loading: false, error: "Pricing expired. Refresh the exchange rate." });
+  }, Math.max(1, quote.expiresAt - Date.now())));
   try { window.sessionStorage.setItem(cacheKey(currency), JSON.stringify(quote)); } catch { /* In-memory pricing remains available. */ }
 }
 export function refreshExchangePricing(currency: QuoteCurrency): Promise<void> {
@@ -27,7 +32,7 @@ export function refreshExchangePricing(currency: QuoteCurrency): Promise<void> {
   const request = Promise.resolve().then(async () => {
     try {
       const { data, error } = await publicSupabase.functions.invoke("usd-rate", { body: { currency } });
-      if (error || !data) throw new Error(currency + " pricing is temporarily unavailable. Retry or choose GBP.");
+      if (error || !data) throw new Error("The exchange rate is temporarily unavailable. Retry or choose USD.");
       acceptQuote(currency, data);
     } catch (error) {
       publishQuote(currency, { quote: null, loading: false, error: error instanceof Error ? error.message : "Exchange rate unavailable" });
@@ -59,8 +64,8 @@ export function setCurrency(value: Currency, manual = true) {
   if (manual) document.cookie = `tuxar-currency-manual=1; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   listeners.forEach(listener => listener());
 }
-// Canonical prices and structured data are GBP on every language route.
-export function localeCurrency(_locale?: string): Currency { return "GBP"; }
+// Canonical product offers use the catalogue currency on every language route.
+export function localeCurrency(_locale?: string): Currency { return "USD"; }
 export function countryDetectionNotice(locale: string) {
   return ({
     en:"We use Country.is to estimate your country from your IP address and suggest a language. No GPS location, account details or bag contents are sent. You can change language and currency yourself; your choices are remembered.",
@@ -70,31 +75,43 @@ export function countryDetectionNotice(locale: string) {
     es:"Country.is estima tu país a partir de tu dirección IP para sugerir un idioma. No se envían ubicación GPS, datos de cuenta ni contenido de la bolsa. Puedes cambiar el idioma y la moneda; tus elecciones se guardan.",
   } as Record<string,string>)[locale] || "";
 }
-export function useMarketCurrency(locale = "en") {
+export function useMarketCurrency(locale = "en", forCheckout = false) {
   const chosen = useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener); }; }, selected, () => null);
   const currency = chosen ?? localeCurrency(locale);
-  const fx = useSyncExternalStore(listener => {
-    quoteListeners.add(listener);
-    if (currency !== "GBP") initializeQuote(currency);
-    return () => { quoteListeners.delete(listener); };
-  }, () => currency === "GBP" ? emptyQuote : quotes[currency], () => emptyQuote);
-  const currencyReady = currency === "GBP" || Boolean(fx.quote && !fx.loading && !fx.error && validUsdRate(fx.quote));
-  const toMinor = (amount: number) => {
-    const gbpMinor = Math.round(amount * 100);
-    return currency === "GBP" ? gbpMinor : currencyReady && fx.quote ? usdMinor(gbpMinor, fx.quote.rateE8) : 0;
+  const subscribe = (listener: () => void, target: QuoteCurrency, needed: boolean) => {
+    // Distinct subscribers allow the two quote stores to share notifications safely.
+    const notify = () => listener();
+    quoteListeners.add(notify);
+    if (needed) initializeQuote(target);
+    return () => { quoteListeners.delete(notify); };
   };
+  const needsUsd = currency !== "USD" || forCheckout;
+  const usd = useSyncExternalStore(listener => subscribe(listener, "USD", needsUsd), () => needsUsd ? quotes.USD : emptyQuote, () => emptyQuote);
+  const eur = useSyncExternalStore(listener => subscribe(listener, "EUR", currency === "EUR"), () => currency === "EUR" ? quotes.EUR : emptyQuote, () => emptyQuote);
+  const usdQuote = validUsdRate(usd.quote) && !usd.loading && !usd.error ? usd.quote : null;
+  const eurQuote = validUsdRate(eur.quote) && !eur.loading && !eur.error ? eur.quote : null;
+  const coherent = currency !== "EUR" || Boolean(eurQuote && eurQuote.date === usdQuote?.date);
+  const currencyReady = !needsUsd || Boolean(usdQuote && coherent);
+  const targetRate = currency === "EUR" ? eurQuote?.rateE8 : RATE_SCALE;
+  const toMinor = (amountUSD: number) => {
+    const cents = Math.round(amountUSD * 100);
+    return currency === "USD" ? cents : currencyReady && usdQuote && targetRate ? fromUsdMinor(cents, usdQuote.rateE8, targetRate) : 0;
+  };
+  const toGbpMinor = (amountUSD: number) => usdQuote
+    ? fromUsdMinor(Math.round(amountUSD * 100), usdQuote.rateE8, RATE_SCALE) : 0;
   const formatMinor = (minor: number) => !currencyReady ? "—" : new Intl.NumberFormat(locale === "en" ? (currency === "USD" ? "en-US" : "en-GB") : locale, {
-    style: "currency", currency, minimumFractionDigits: currency !== "GBP" || minor % 100 ? 2 : 0, maximumFractionDigits: 2,
+    style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(minor / 100);
-  const cartMinor = (cart: { priceGBP: number; qty: number }[]) => cart.reduce((sum, item) => sum + toMinor(item.priceGBP) * item.qty, 0);
+  const cartMinor = (cart: (CataloguePrice & { qty: number })[]) => cart.reduce((sum, item) => sum + toMinor(catalogueUsd(item)) * item.qty, 0);
   return { currency, setCurrency, currencyReady, toMinor, formatMinor, cartMinor,
     formatMoney: (amount: number) => formatMinor(toMinor(amount)),
     formatSaving: (previous: number, current: number) => formatMinor(toMinor(previous) - toMinor(current)),
     formatLineMoney: (amount: number, qty: number) => formatMinor(toMinor(amount) * qty),
-    formatCartTotal: (cart: { priceGBP: number; qty: number }[]) => formatMinor(cartMinor(cart)),
-    exchangeQuote: fx.quote,
-    rateError: fx.error,
-    rateInfo: fx.quote ? `1 GBP = ${fx.quote.rateE8 / 100000000} ${currency} · Reference rate ${fx.quote.date}` : `Loading ${currency} pricing…`,
-    refreshPricing: () => currency === "GBP" ? Promise.resolve() : refreshExchangePricing(currency),
+    formatCartTotal: (cart: (CataloguePrice & { qty: number })[]) => formatMinor(cartMinor(cart)),
+    toGbpMinor, usdQuote, eurQuote,
+    rateError: usd.error ?? eur.error ?? (usdQuote && eurQuote && !coherent ? "Reference rates are updating. Refresh pricing." : null),
+    rateInfo: currency === "USD" ? "USD catalogue price" : usdQuote && targetRate && coherent
+      ? `1 USD ≈ ${(targetRate / usdQuote.rateE8).toFixed(6)} ${currency} · ${usdQuote.date}` : `Loading ${currency} pricing…`,
+    refreshPricing: () => Promise.all([refreshExchangePricing("USD"), ...(currency === "EUR" ? [refreshExchangePricing("EUR")] : [])]),
   };
 }

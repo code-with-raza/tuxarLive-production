@@ -6,9 +6,10 @@ import { CONSENT_KEY, essentialOnly, readCookiePreferences, saveCookiePreference
 import { globalPrivacyControl, marketingOptedOut, publicTrackingPath, startHappierleads, happierleadsStarted, stopHappierleads, trackingBoundaryUrl } from "@/lib/happierleads";
 import { startRB2B, rb2bStarted, clearRB2B } from "@/lib/rb2b";
 import { startLeadfeeder, leadfeederStarted, clearLeadfeeder } from "@/lib/leadfeeder";
+import { metaPixelStarted, metaTrackingPath, stopMetaPixel, syncMetaPage } from "@/lib/meta-pixel";
 const OPEN_EVENT = "tuxar:open-cookie-settings";
-const identificationStarted = () => happierleadsStarted() || rb2bStarted() || leadfeederStarted();
-const stopIdentification = (saved: boolean, destination?: string) => { clearLeadfeeder(); clearRB2B(); stopHappierleads(saved, destination); };
+const identificationStarted = () => happierleadsStarted() || rb2bStarted() || leadfeederStarted() || metaPixelStarted();
+const stopIdentification = (saved: boolean, destination?: string) => { stopMetaPixel(); clearLeadfeeder(); clearRB2B(); stopHappierleads(saved, destination); };
 export function openCookieSettings() { window.dispatchEvent(new Event(OPEN_EVENT)); }
 export function CookieConsent() {
   const router = useRouter();
@@ -23,7 +24,8 @@ export function CookieConsent() {
   useEffect(() => {
     // A full document boundary prevents the public pixel observing private SPA URLs.
     const unblock = router.history.block({ enableBeforeUnload: false, blockerFn: ({ currentLocation, nextLocation }: { currentLocation: { pathname: string }; nextLocation: { pathname: string; href: string } }) => {
-      if (publicTrackingPath(currentLocation.pathname) !== publicTrackingPath(nextLocation.pathname)) {
+      if (publicTrackingPath(currentLocation.pathname) !== publicTrackingPath(nextLocation.pathname) ||
+          metaTrackingPath(currentLocation.pathname) !== metaTrackingPath(nextLocation.pathname)) {
         const target = trackingBoundaryUrl(nextLocation.href);
         if (identificationStarted()) stopIdentification(true, target);
         else window.location.assign(target);
@@ -42,7 +44,9 @@ export function CookieConsent() {
       if (!effective.marketing && identificationStarted()) stopIdentification(saveCookiePreferences(effective));
       return saved;
     };
-    setOpen(!refresh(true));
+    const saved = refresh(true);
+    if (saved?.reviewRequired) setManaging(true);
+    setOpen(!saved || Boolean(saved.reviewRequired));
     const handleOpen = () => { refresh(true); setManaging(true); setOpen(true); };
     const changed = (event: StorageEvent) => { if (event.key === CONSENT_KEY || event.key === null) refresh(true); };
     const focused = () => { refresh(); };
@@ -59,6 +63,7 @@ export function CookieConsent() {
     } else if (analyticsConsent === false) disableAnalytics();
   }, [analyticsConsent, location.pathname, location.searchStr]);
   useEffect(() => { startHappierleads(Boolean(marketingConsent)); startRB2B(Boolean(marketingConsent)); startLeadfeeder(Boolean(marketingConsent)); }, [marketingConsent, location.pathname]);
+  useEffect(() => { if (marketingConsent) syncMetaPage(); }, [marketingConsent, location.pathname]);
   const save = (next: CookiePreferences) => {
     const effective = { ...next, marketing: next.marketing && !globalPrivacyControl() && !marketingOptedOut() };
     const persisted = saveCookiePreferences(effective);
@@ -75,6 +80,7 @@ export function CookieConsent() {
     <label className="mt-4 flex items-start gap-3 text-sm"><input type="checkbox" checked={draft.marketing && !gpc} disabled={gpc} onChange={event => setDraft({ ...draft, marketing: event.target.checked })} className="mt-1 h-4 w-4 shrink-0"/><span><strong>Marketing — visitor identification</strong><span className="block text-muted-foreground">Happierleads and RB2B identify visitors and companies using visit and browser information, including IP addresses and email addresses you provide. Visit data is shared with Happierleads and RB2B. Leadfeeder identifies visiting companies using visit and browser information, including IP addresses. Visit data is shared with Leadfeeder. Analytics permission alone does not enable this.</span></span></label>
     </div>}
     {gpc && <p role="status" className="mt-3 text-sm">Global Privacy Control is enabled. Marketing identification is blocked.</p>}
+    <p className="mt-3 text-sm text-muted-foreground">With Marketing permission, Meta Pixel shares storefront visits and shopping events, including product IDs and purchase totals, with Meta to measure ads and build audiences.</p>
     <Link to="/$locale/privacy-policy" params={{ locale }} className="mt-3 inline-block text-xs underline">Read our privacy policy</Link>
     <div className="mt-5 flex flex-wrap gap-3">
       <button type="button" onClick={() => save({ ...essentialOnly(), analytics: true, marketing: true })} className="min-h-11 border border-foreground px-5 text-xs uppercase tracking-widest">Accept all</button>

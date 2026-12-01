@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/accordion";
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
+import { trackMetaAddToCart, trackMetaProduct } from "@/lib/meta-pixel";
 import {
   t,
   Locale,
@@ -315,6 +316,10 @@ function ProductDetail() {
   const wished = wishlist.some(saved => parentProductSlug(saved) === canonicalSlug);
 
   useEffect(() => {
+    if (!getLocalCatalogueProduct(canonicalSlug)) trackMetaProduct(purchaseSlug, livePrice);
+  }, [canonicalSlug, purchaseSlug, livePrice]);
+
+  useEffect(() => {
     if (getLocalCatalogueProduct(canonicalSlug)) return;
     trackEvent("view_item", {
       currency: "GBP",
@@ -490,6 +495,7 @@ function ProductDetail() {
       color,
       qty: safeQty,
     });
+    trackMetaAddToCart(purchaseSlug, livePrice, safeQty);
     trackEvent("add_to_cart", {
       currency: "GBP",
       value: livePrice * safeQty,

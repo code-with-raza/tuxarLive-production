@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useShop } from "@/store/shop";
 import { trackPurchaseOnce, type PurchaseAnalytics } from "@/lib/analytics";
+import { trackMetaPurchase } from "@/lib/meta-pixel";
 import { carrierDeliveryEstimate } from "@/lib/delivery";
 
 const searchSchema = z.object({
@@ -25,24 +26,27 @@ function ConfirmationPage() {
   const { locale } = Route.useParams() as { locale: Locale };
   const { orderNumber, method } = Route.useSearch();
   const cod = method === "cod";
+  const savedReference = typeof window === "undefined" ? undefined : window.history.state?.tuxarCheckoutReference;
+  const checkoutReference = orderNumber || (typeof savedReference === "string" ? savedReference : "");
   const [verifiedOrder, setVerifiedOrder] = useState<string | null>(null);
   const [paymentState, setPaymentState] = useState<"checking" | "paid" | "pending">("checking");
 
   useEffect(() => {
-    if (cod || !orderNumber) return;
+    if (cod || !checkoutReference) return;
     let active = true;
-    void supabase.functions.invoke("verify-checkout-session", { body: { sessionId: orderNumber } })
+    void supabase.functions.invoke("verify-checkout-session", { body: { sessionId: checkoutReference } })
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data?.verified) {
           trackPurchaseOnce(data.analytics as PurchaseAnalytics | undefined);
+          trackMetaPurchase(data.metaPurchase, checkoutReference);
           setVerifiedOrder(data.orderNumber || null);
           setPaymentState("paid");
           useShop.getState().clearCart();
         } else setPaymentState("pending");
       });
     return () => { active = false; };
-  }, [cod, orderNumber]);
+  }, [cod, checkoutReference]);
 
   const shopLink = getLocalizedLink("/shop", locale);
   const ordersLink = getLocalizedLink("/account/orders", locale);
@@ -63,12 +67,12 @@ function ConfirmationPage() {
 
       {(cod || paymentState === "paid") && <p className="mb-6 text-sm text-muted-foreground">{carrierDeliveryEstimate(locale)}</p>}
 
-      {orderNumber && (
+      {checkoutReference && (
         <div className="min-w-0 border border-border p-6 bg-surface max-w-sm w-full mb-10 font-sans space-y-2">
           <span className="text-[10px] uppercase tracking-widest text-muted-foreground block">
             {cod || verifiedOrder ? "Order number" : "Checkout reference"}
           </span>
-          <span className="font-mono text-sm sm:text-base font-bold text-foreground block break-all">{verifiedOrder || orderNumber}</span>
+          <span className="font-mono text-sm sm:text-base font-bold text-foreground block break-all">{verifiedOrder || (cod ? orderNumber : "Checking…")}</span>
           <span className="text-xs text-muted-foreground block border-t pt-2 mt-2">
             {cod ? "Payment is due when your order is delivered." : paymentState === "paid" ? "Paid securely by card." : "Payment status is verified securely with Stripe."}
           </span>

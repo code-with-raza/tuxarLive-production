@@ -140,7 +140,7 @@ async function routeRedirects(page, auth) {
   const effects = [], redirects = [];
   let component;
   const route = { useParams: () => ({ locale: 'en' }), useSearch: () => ({ returnTo: '/en/checkout' }) };
-  const modules = { '@/lib/market': marketStub,
+  const modules = { '@/lib/market': marketStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
     react: { ...require('react'), useEffect: fn => effects.push(fn), useState: initial => [initial, () => {}] },
     '@tanstack/react-router': { createFileRoute: () => options => { component = options.component; return route; }, useNavigate: () => options => redirects.push(options), Link: () => null },
     '@/hooks/useUser': { useUser: () => auth },

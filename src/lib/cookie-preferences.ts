@@ -1,13 +1,15 @@
 export const CONSENT_KEY = "tuxar-cookie-consent";
-export type CookiePreferences = { version: 3; analytics: boolean; marketing: boolean };
-export const essentialOnly = (): CookiePreferences => ({ version: 3, analytics: false, marketing: false });
+export type CookiePreferences = { version: 4; analytics: boolean; marketing: boolean; reviewRequired?: true };
+export const essentialOnly = (): CookiePreferences => ({ version: 4, analytics: false, marketing: false });
 export function parseCookiePreferences(value: string | null): CookiePreferences | null {
   if (value === "accepted") return { ...essentialOnly(), analytics: true };
   if (value === "rejected") return essentialOnly();
   try {
     const saved = JSON.parse(value || "null");
-    // Adding a new identification provider requires a fresh informed choice.
-    return saved?.version === 3 && typeof saved.analytics === "boolean" && typeof saved.marketing === "boolean" ? saved : null;
+    if (typeof saved?.analytics !== "boolean" || typeof saved.marketing !== "boolean") return null;
+    // Renew existing Marketing grants for the new disclosure, keeping Analytics independent.
+    if (saved.version === 3) return { ...essentialOnly(), analytics: saved.analytics, ...(saved.marketing ? { reviewRequired: true } : {}) };
+    return saved.version === 4 ? saved : null;
   } catch { return null; }
 }
 export function readCookiePreferences(): CookiePreferences | null {
@@ -15,7 +17,8 @@ export function readCookiePreferences(): CookiePreferences | null {
 }
 export function saveCookiePreferences(value: CookiePreferences): boolean {
   try {
-    window.localStorage.setItem(CONSENT_KEY, JSON.stringify(value));
-    return window.localStorage.getItem(CONSENT_KEY) === JSON.stringify(value);
+    const saved = JSON.stringify({ version: value.version, analytics: value.analytics, marketing: value.marketing });
+    window.localStorage.setItem(CONSENT_KEY, saved);
+    return window.localStorage.getItem(CONSENT_KEY) === saved;
   } catch { return false; }
 }

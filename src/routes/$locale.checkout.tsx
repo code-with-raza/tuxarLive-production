@@ -1,4 +1,5 @@
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
+import { trackMetaCheckout } from "@/lib/meta-pixel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useShop, cartTotalGBP } from "@/store/shop";
 
@@ -61,6 +62,11 @@ function Checkout() {
   const subtotalMinor = cart.reduce((sum, item) => sum + toMinor(item.priceGBP) * item.qty, 0);
   const coupon = couponResult?.currency === currency && couponResult.quoteToken === exchangeQuote?.token && couponResult.baseSubtotalMinor === Math.round(subtotal * 100) && couponResult.subtotalMinor === subtotalMinor ? couponResult : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isLoading || authError || !user?.tuxarVerified || !cart.length || !currencyReady) return;
+    trackMetaCheckout(cart.map(item => ({ id: item.slug, quantity: item.qty, item_price: toMinor(item.priceGBP) / 100 })), subtotalMinor / 100, currency);
+  }, [isLoading, authError, user?.tuxarVerified, cart, currencyReady, currency, subtotalMinor, toMinor]);
 
   const {
     register,

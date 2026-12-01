@@ -19,12 +19,23 @@ secureServe("verify-checkout-session", { auth: "user", limit: 60 }, async(reques
     const session=await response.json(); if(!response.ok) return reply({error:"Unable to verify payment"},502);
     const verified=session.status==="complete"&&paymentMatches(ownedOrder,session);
     let analytics;
+    let metaPurchase;
     const supabaseUrl=Deno.env.get("SUPABASE_URL"),serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(verified&&session.client_reference_id&&supabaseUrl&&serviceRoleKey){
       const headers={apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`};
       const orderResponse=await fetch(`${supabaseUrl}/rest/v1/orders?user_id=eq.${context.user!.id}&stripe_checkout_session_id=eq.${encodeURIComponent(sessionId)}&order_number=eq.${encodeURIComponent(session.client_reference_id)}&select=order_number,subtotal_pence,shipping_pence,discount_pence,coupon_code,order_items(product_name,product_slug,sku,size,color,quantity,unit_price_pence)`,{headers});
       const orders=orderResponse.ok?await orderResponse.json():[];
       const order=orders?.[0];
+      if (order && session.payment_status === "paid") {
+        metaPurchase = {
+          orderId: order.order_number,
+          value: ownedOrder.total_pence / 100,
+          currency: ownedOrder.currency,
+          items: (order.order_items || []).map((item:any) => ({
+            id: item.product_slug || item.sku, quantity: Number(item.quantity), item_price: Number(item.unit_price_pence) / 100,
+          })),
+        };
+      }
       if(order)analytics={
         transaction_id:order.order_number,
         value:Math.max(0,Number(order.subtotal_pence||0)-Number(order.discount_pence||0))/100,
@@ -35,6 +46,6 @@ secureServe("verify-checkout-session", { auth: "user", limit: 60 }, async(reques
         items:(order.order_items||[]).map((item:any)=>({item_id:item.sku||item.product_slug,item_name:item.product_name,...(item.size||item.color?{item_variant:[item.size,item.color].filter(Boolean).join(" / ")}:{}),price:Number(item.unit_price_pence||0)/100,quantity:Number(item.quantity||1)})),
       };
     }
-    return reply({verified,orderNumber:session.client_reference_id||session.id,analytics});
+    return reply({verified,orderNumber:session.client_reference_id||session.id,analytics,metaPurchase});
   } catch { return reply({error:"Unable to verify payment"},400); }
 });

@@ -34,7 +34,7 @@ flowchart TD
 | Basket and payment display | `src/store/shop.ts`, `src/routes/$locale.cart.tsx`, `$locale.checkout.tsx`, `src/lib/market.ts` |
 | Orders and payments | `supabase/functions/create-checkout-session/`, `create-cod-order/`, `verify-checkout-session/`, `stripe-webhook/`, `src/lib/order-money.ts` |
 | Account and admin entry | `src/routes/$locale.account.tsx`, `$locale.admin.tsx`, `src/components/admin/`, `src/lib/supabase.ts` |
-| Consent and analytics | `src/lib/cookie-preferences.ts`, `src/lib/analytics.ts`, `src/lib/happierleads.ts`, `src/lib/rb2b.ts`, `src/lib/leadfeeder.ts` |
+| Consent and analytics | `src/components/site/CookieConsent.tsx`, `src/lib/cookie-preferences.ts`, `src/lib/analytics.ts`, `src/lib/meta-pixel.ts`, `src/lib/happierleads.ts`, `src/lib/rb2b.ts`, `src/lib/leadfeeder.ts`. Set the public `VITE_META_PIXEL_ID` in the GitHub production environment. Meta Purchase uses the confirmed result from `verify-checkout-session`. |
 | Database permissions and deploy checks | `supabase/migrations/`, `supabase/functions/_shared/`, `tests/security/`, `tests/ci/` |
 
 The graph maps feature entry points. Start with the matching row, then follow its imports or the relevant database function. Generated route trees, HTML snapshots and build output are rebuilt from source.

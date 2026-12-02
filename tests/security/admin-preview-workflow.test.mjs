@@ -24,6 +24,23 @@ const women = JSON.parse(
   await fs.readFile("src/data/products/local-womens-jackets.json", "utf8"),
 ).products;
 
+test("admin search matches partial words across the displayed name and colour records", async () => {
+  const { matchesCatalogueSearch, normaliseCatalogueSearch } = await moduleAt("src/lib/admin-catalogue-preview.ts");
+  const words = value => normaliseCatalogueSearch(value).split(" ");
+  const rows = [
+    "Men's Leather Biker Jacket Black Red White TX-00001026",
+    "Men's Leather Biker Jacket Navy Grey TX-00001027",
+    "Women's Leather Biker Jacket Black TX-00001028",
+    "Blouson biker en cuir pour homme Écru TX-00001029",
+  ];
+  const search = query => rows.filter(row => matchesCatalogueSearch(words(query), words(row)));
+  assert.deepEqual(search("Men’s Leather Biker Jacket"), rows.slice(0, 2));
+  assert.deepEqual(search("jack bik navy"), [rows[1]]);
+  assert.deepEqual(search("Biker Jac"), rows.slice(0, 3));
+  assert.deepEqual(search("cuir ecru"), [rows[3]]);
+  assert.deepEqual(search("tx-00001026"), [rows[0]]);
+});
+
 test("admin search includes the exact missing women product and tolerates smart apostrophes", async () => {
   const api = await moduleAt("src/lib/admin-catalogue-preview.ts");
   const name = "Women's Brown Round-Neck Leather Jacket";

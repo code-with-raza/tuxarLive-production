@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   Loader2,
@@ -17,11 +17,14 @@ import { categoryLabel, categoryIncludes } from "@/lib/catalogCategories";
 import { formatOrderAmount } from "@/lib/order-money";
 import { legacyCatalogueCents } from "@/lib/catalogue-money";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
+import { matchesCatalogueSearch, normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
+import { colourFamily } from "@/lib/product-colour-families";
+import { getLocalizedProductName, SUPPORTED_LOCALES } from "@/i18n/i18n";
 
 // Reviewing local drafts must never make the existing database import button
 // publish them to the configured (possibly production) Supabase project.
 const PRODUCTS = STOREFRONT_PRODUCTS.filter((product) => !getLocalCatalogueProduct(product.slug));
+const storefrontBySlug = new Map(STOREFRONT_PRODUCTS.map(product => [product.slug, product]));
 
 type ProductRow = {
   id: string;
@@ -293,15 +296,20 @@ export function AdminCatalog() {
     }
   };
   const field = "h-11 w-full border bg-background px-3 text-sm";
+  const searchWords = useMemo(() => new Map(products.map(product => {
+    const family = colourFamily(product.slug);
+    const source = storefrontBySlug.get(product.slug) ?? product;
+    const titles = family ? Object.values(family.names) :
+      SUPPORTED_LOCALES.map(locale => getLocalizedProductName(source, locale));
+    const text = [product.name, ...titles, product.slug, product.product_code, product.category, product.status].join(" ");
+    return [product.id, normaliseCatalogueSearch(text).split(" ")] as const;
+  })), [products]);
+  const terms = normaliseCatalogueSearch(search).split(" ").filter(Boolean);
   const visibleProducts = products.filter((product) => {
-    const needle = normaliseCatalogueSearch(search);
     const stock = product.product_variants.reduce((total, variant) => total + variant.stock, 0);
     const price = (product.price_usd_cents ?? legacyCatalogueCents(product.price_pence)) / 100;
     return (
-      (!needle ||
-        [product.name, product.slug, product.product_code ?? "", product.category, product.status].some((value) =>
-          normaliseCatalogueSearch(value).includes(needle),
-        )) &&
+      matchesCatalogueSearch(terms, searchWords.get(product.id) ?? []) &&
       (categoryFilter === "all" || categoryIncludes(categoryFilter, product.category, product.product_collections)) &&
       (stockFilter === "all" ||
         (stockFilter === "out" && stock === 0) ||
@@ -552,7 +560,7 @@ export function AdminCatalog() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name, handle, code or status"
+              placeholder="Search product or storefront name, handle or code"
               className="h-11 w-full border bg-background pl-10 pr-3 text-sm"
             />
           </label>
@@ -615,6 +623,7 @@ export function AdminCatalog() {
           <tbody>
             {visibleProducts.map((p) => {
               const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? PRODUCTS.find(source => source.slug === p.slug)?.image;
+              const storefrontTitle = colourFamily(p.slug)?.name;
               return (
               <tr key={p.id} className="border-t">
                 <td className="p-4">
@@ -622,6 +631,7 @@ export function AdminCatalog() {
                     {image ? <img src={cloudinaryUrl(image, { width: 96, height: 120, crop: "fit" })} alt="" width={40} height={50} loading="lazy" decoding="async" className="h-[50px] w-10 shrink-0 object-contain bg-section" /> : <span aria-hidden="true" className="h-[50px] w-10 shrink-0 bg-section" />}
                     <div className="min-w-0">
                       <strong>{p.name}</strong>
+                      {storefrontTitle && storefrontTitle !== p.name && <span className="block text-xs text-muted-foreground">Storefront: {storefrontTitle}</span>}
                       {p.product_code && <code className="block text-xs text-muted-foreground">{p.product_code}</code>}
                       {p.id.startsWith("preview--") && <span className="block text-xs text-muted-foreground">Local preview · not published</span>}
                       <span className="block text-xs text-muted-foreground">/{p.slug}</span>

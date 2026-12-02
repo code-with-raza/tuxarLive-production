@@ -18,8 +18,14 @@ export function previewAdminRows(existing: { slug: string }[], drafts: Product[]
 export const normaliseCatalogueSearch = (value: string) =>
   value
     .toLowerCase()
-    .normalize("NFKC")
-    .replace(/[’‘]/g, "'")
-    .replace(/[‐‑–—]/g, "-")
-    .replace(/\s+/g, " ")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/['’‘]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+
+export function matchesCatalogueSearch(terms: string[], words: string[]) {
+  return terms.every(term => words.some(word =>
+    word.startsWith(term) || (/^\d+$/.test(term) && word.includes(term)),
+  ));
+}

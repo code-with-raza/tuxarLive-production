@@ -823,14 +823,21 @@ export function getLocalizedLink(
   return { to: finalTo, params: finalParams };
 }
 
+export function getLocalizedProductName(p: Pick<Product, "slug" | "name" | "colourOptions">, locale: Locale): string {
+  const family = p.colourOptions ? colourFamily(p.slug) : undefined;
+  if (family) return family.names[locale];
+  const key = `products.${p.slug}.name`;
+  const translated = t(key, locale);
+  return translated === cleanRawKey(key) ? p.name : translated;
+}
+
 export function getLocalizedProduct(p: Product, locale: Locale): Product {
   const translateOrFallback = (key: string, fallback: string) => {
     const translated = t(key, locale);
     return translated === cleanRawKey(key) ? fallback : translated;
   };
 
-  const family = p.colourOptions ? colourFamily(p.slug) : undefined;
-  const name = family ? family.names[locale] : translateOrFallback(`products.${p.slug}.name`, p.name);
+  const name = getLocalizedProductName(p, locale);
   const tagline = translateOrFallback(`products.${p.slug}.tagline`, p.tagline);
   const description = translateOrFallback(`products.${p.slug}.description`, p.description);
   const material = translateOrFallback(`products.${p.slug}.material`, p.material);

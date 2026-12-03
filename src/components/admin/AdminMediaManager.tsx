@@ -76,7 +76,6 @@ export function AdminMediaManager({
     try {
       if (typeof file === "string" && !/^https:\/\//i.test(file))
         throw new Error("Enter a secure HTTPS image URL");
-      if (typeof file !== "string" && file.size > 5 * 1024 * 1024) throw new Error("Image must be 5 MB or smaller");
       const role = defaultRole,
         base = seoSlug(contextName) || "image",
         publicId = `${base}-${role}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
@@ -158,7 +157,12 @@ export function AdminMediaManager({
     const files = Array.from(e.currentTarget.files ?? []);
     // Allow choosing the same file again after a failed/oversized upload.
     e.currentTarget.value = "";
-    if (files.length) void upload(files);
+    const allowed = files.filter(file => {
+      if (file.size <= 5 * 1024 * 1024) return true;
+      toast.error(file.name ? `${file.name}: image must be 5 MB or smaller` : "Image must be 5 MB or smaller");
+      return false;
+    });
+    if (allowed.length) void upload(allowed);
   };
   const archive = async (id: string) => {
     const { error } = await supabase

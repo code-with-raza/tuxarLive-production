@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { AdminMediaManager } from "@/components/admin/AdminMediaManager";
 import { categoryIncludes, categoryLabel } from "@/lib/catalogCategories";
 import { PreviewCategoryWorkspace } from "@/components/admin/PreviewCatalogueEditors";
-import { isProductForAudience } from "@/lib/product-audience";
+import { isProductForAudience, type ProductAudience } from "@/lib/product-audience";
 type Row = {
   storefrontSlug?: string;
   id: string;
@@ -27,6 +27,8 @@ type ProductRow = {
   name: string;
   category: string;
   product_collections?: { collection_slug: string }[];
+  storefront_collection?: string | null;
+  storefront_audience?: ProductAudience | null;
   price_pence: number;
   status: string;
   product_variants: { stock: number }[];
@@ -60,7 +62,7 @@ function DatabaseCategories() {
       supabase.from("product_categories").select("*").order("position"),
       supabase
         .from("products")
-        .select("id,slug,name,category,price_pence,status,product_variants(stock),product_collections(collection_slug)")
+        .select("id,slug,name,category,price_pence,status,storefront_audience,storefront_collection,product_variants(stock),product_collections(collection_slug)")
         .order("name"),
     ]);
     if (categoryResult.error) toast.error(categoryResult.error.message);
@@ -101,7 +103,11 @@ function DatabaseCategories() {
     await load();
   };
   const productsFor = (category: Row) =>
-    products.filter((product) => categoryIncludes(category.storefrontSlug ?? category.slug, product.category, product.product_collections) && (!audience || isProductForAudience(product, audience)));
+    products.filter((product) => {
+      const slug = category.storefrontSlug ?? category.slug;
+      return (product.storefront_collection === slug || categoryIncludes(slug, product.category, product.product_collections))
+        && (!audience || isProductForAudience({ ...product, audience: product.storefront_audience ?? undefined }, audience));
+    });
   const changeProductCategory = async (product: ProductRow, category: string) => {
     const { error } = await supabase
       .from("products")

@@ -10,6 +10,7 @@ export const getRouter = () => {
     context: { queryClient },
 
     defaultPreloadStaleTime: 0,
+    scrollRestoration: true,
   });
 
   return router;

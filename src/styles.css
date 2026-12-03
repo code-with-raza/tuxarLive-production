@@ -520,3 +520,21 @@
     display: none;
   }
 }
+
+@media (hover: hover) {
+  .admin-actions button:not(:disabled),
+  .admin-actions a {
+    transition: filter 140ms ease, border-color 140ms ease;
+  }
+  .admin-actions button:not(:disabled):hover {
+    filter: brightness(0.94);
+    border-color: currentColor;
+  }
+  .admin-actions a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-actions button, .admin-actions a { transition: none; }
+}

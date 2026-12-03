@@ -1,7 +1,6 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
-  Loader2,
   PackagePlus,
   Pencil,
   RefreshCw,
@@ -12,11 +11,10 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { PRODUCTS as STOREFRONT_PRODUCTS } from "@/data/products";
 import { getLocalCatalogueProduct, LOCAL_JACKET_PRODUCTS } from "@/lib/local-catalogue";
-import { AdminDraftColours, draftColourPayload, newDraftColour } from "@/components/admin/AdminDraftColours";
 import { categoryLabel, categoryIncludes } from "@/lib/catalogCategories";
 import { formatOrderAmount } from "@/lib/order-money";
 import { legacyCatalogueCents } from "@/lib/catalogue-money";
-import { cloudinaryUrl } from "@/lib/cloudinary";
+import { AdminProductThumbnail } from "./AdminProductThumbnail";
 import { groupCatalogueRows, matchesCatalogueSearch, normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
 import { colourFamily } from "@/lib/product-colour-families";
 import { getLocalizedProductName, SUPPORTED_LOCALES } from "@/i18n/i18n";
@@ -32,6 +30,7 @@ type ProductRow = {
   name: string;
   category: string;
   product_collections?: { collection_slug: string }[];
+  storefront_collection?: string | null;
   price_pence: number;
   price_usd_cents?: number;
   product_code?: string;
@@ -52,28 +51,12 @@ const fallbackCategories = [
   "classic",
   "flight_jacket",
 ];
-const initial = {
-  name: "",
-  slug: "",
-  category: "leather-jackets",
-  tagline: "",
-  description: "",
-  material: "",
-  weight: "",
-  seoTitle: "",
-  seoDescription: "",
-};
 
 export function AdminCatalog() {
   const savedFilters = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const missingCount = PRODUCTS.filter((source) => !products.some((product) => product.slug === source.slug)).length;
   const [categories, setCategories] = useState(fallbackCategories);
-  const [form, setForm] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [draftColours, setDraftColours] = useState(() => [newDraftColour()]);
-  const [uploadingColours, setUploadingColours] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const [statusView, setStatusView] = useState(savedFilters.get("status") || "all");
   const [search, setSearch] = useState(savedFilters.get("q") || "");
@@ -87,7 +70,7 @@ export function AdminCatalog() {
     for (const [key, value] of Object.entries({status:statusView,q:search,category:categoryFilter,stock:stockFilter,min:minPrice,max:maxPrice})) {
       if (value && value !== "all") url.searchParams.set(key,value); else url.searchParams.delete(key);
     }
-    window.history.replaceState({},"",url);
+    window.history.replaceState(window.history.state,"",url);
   }, [statusView,search,categoryFilter,stockFilter,minPrice,maxPrice]);
   useEffect(() => {
     const offset = Number(new URLSearchParams(window.location.search).get("catalogScroll"));
@@ -98,7 +81,7 @@ export function AdminCatalog() {
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
       let query = supabase.from("products")
-        .select("id,slug,name,category,price_pence,price_usd_cents,product_code,storefront_title,family_parent_slug,status,product_images(url,position),product_variants(stock),product_collections(collection_slug)")
+        .select("id,slug,name,category,price_pence,price_usd_cents,product_code,storefront_title,family_parent_slug,status,storefront_collection,product_images(url,position),product_variants(stock),product_collections(collection_slug)")
         .order("created_at", { ascending: false }).order("id")
         .range(offset, offset + pageSize - 1);
       if (statusView !== "all") query = query.eq("status", statusView);
@@ -125,30 +108,6 @@ export function AdminCatalog() {
         if (data?.length) setCategories(data.map((category) => category.slug));
       });
   }, []);
-  const set = (key: keyof typeof initial, value: string) =>
-    setForm((current) => ({ ...current, [key]: value }));
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy || uploadingColours.length) return;
-    setBusy(true);
-    try {
-      const details = {
-        slug: form.slug, name: form.name, category: form.category,
-        tagline: form.tagline, description: form.description, material: form.material,
-        seo_title: form.seoTitle, seo_description: form.seoDescription,
-      };
-      const { data: id, error } = await supabase.rpc("create_catalogue_colour_draft", {
-        details, colours: draftColourPayload(draftColours),
-      });
-      if (error || typeof id !== "string") throw new Error(error?.message ?? "The draft could not be created.");
-      toast.success("Draft saved with its colours, sizes and images.");
-      window.location.assign(window.location.pathname.replace(/\/$/, "") + "/products/" + id);
-    } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Product creation failed");
-    } finally {
-      setBusy(false);
-    }
-  };
   const status = async (product: ProductRow, next: string) => {
     if (product.id.startsWith("preview--")) { toast.info("Local preview only. Publishing and archiving are disabled."); return; }
     const { error } = await supabase
@@ -277,7 +236,7 @@ export function AdminCatalog() {
     const price = (product.price_usd_cents ?? legacyCatalogueCents(product.price_pence)) / 100;
     return (
       matchesCatalogueSearch(terms, searchWords.get(product.id) ?? []) &&
-      (categoryFilter === "all" || categoryIncludes(categoryFilter, product.category, product.product_collections)) &&
+      (categoryFilter === "all" || product.storefront_collection === categoryFilter || categoryIncludes(categoryFilter, product.category, product.product_collections)) &&
       (stockFilter === "all" ||
         (stockFilter === "out" && stock === 0) ||
         (stockFilter === "low" && stock > 0 && stock <= 10) ||
@@ -331,8 +290,7 @@ export function AdminCatalog() {
             Refresh
           </button>
           <button
-            disabled={busy || uploadingColours.length > 0}
-            onClick={() => setShowForm((v) => !v)}
+            onClick={() => window.location.assign(window.location.pathname.replace(/\/$/, "") + "/products/new")}
             className="bg-foreground text-background px-5 inline-flex items-center gap-2 text-xs uppercase tracking-widest"
           >
             <PackagePlus className="h-4 w-4" />
@@ -340,99 +298,6 @@ export function AdminCatalog() {
           </button>
         </div>
       </div>
-      {showForm && (
-        <form onSubmit={submit} className="border bg-surface p-6 mb-8 grid md:grid-cols-2 gap-4">
-          <div className="md:col-span-2 flex justify-between">
-            <strong>New product</strong>
-            <button
-              type="button"
-              disabled={busy || uploadingColours.length > 0}
-              onClick={() => {
-                setShowForm(false);
-                setDraftColours([newDraftColour()]);
-                setForm(initial);
-              }}
-              className="text-xs uppercase tracking-widest"
-            >
-              Cancel
-            </button>
-          </div>
-          <input
-            required
-            className={field}
-            placeholder="Product name"
-            value={form.name}
-            onChange={(e) => set("name", e.target.value)}
-          />
-          <input
-            required
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            className={field}
-            placeholder="URL slug"
-            value={form.slug}
-            onChange={(e) =>
-              set(
-                "slug",
-                e.target.value
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]+/g, "-")
-                  .replace(/^-|-$/g, ""),
-              )
-            }
-          />
-          <select
-            className={field}
-            value={form.category}
-            onChange={(e) => set("category", e.target.value)}
-          >
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <input
-            className={field}
-            placeholder="Tagline"
-            value={form.tagline}
-            onChange={(e) => set("tagline", e.target.value)}
-          />
-          <input
-            className={field}
-            placeholder="Material"
-            value={form.material}
-            onChange={(e) => set("material", e.target.value)}
-          />
-          <textarea
-            required
-            className="min-h-28 border bg-background p-3 md:col-span-2"
-            placeholder="Description"
-            value={form.description}
-            onChange={(e) => set("description", e.target.value)}
-          />
-          <AdminDraftColours colours={draftColours} setColours={setDraftColours} mediaBusy={uploadingColours.length > 0} onMediaBusy={(key, uploading) =>
-            setUploadingColours(current => uploading ? [...new Set([...current, key])] : current.filter(item => item !== key))} />
-          <input
-            className={field}
-            placeholder="SEO title"
-            value={form.seoTitle}
-            onChange={(e) => set("seoTitle", e.target.value)}
-          />
-          <input
-            className={field}
-            maxLength={160}
-            placeholder="SEO description"
-            value={form.seoDescription}
-            onChange={(e) => set("seoDescription", e.target.value)}
-          />
-          <button
-            disabled={busy || uploadingColours.length > 0}
-            className="h-12 bg-foreground text-background uppercase tracking-widest text-xs md:col-span-2"
-          >
-            {busy ? (
-              <Loader2 className="animate-spin mx-auto" />
-            ) : uploadingColours.length ? "Uploading images…" : "Save draft"}
-          </button>
-        </form>
-      )}
       <div className="mb-5 border bg-surface p-4">
         <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest">
           <SlidersHorizontal className="h-4 w-4" /> Filters
@@ -457,7 +322,8 @@ export function AdminCatalog() {
             aria-label="Filter by category"
           >
             <option value="all">All categories</option>
-            {[...new Set(products.map((product) => product.category))].sort().map((category) => (
+            {[...new Set(products.flatMap(product => product.storefront_collection
+              ? [product.category, product.storefront_collection] : [product.category]))].sort().map((category) => (
               <option key={category} value={category}>
                 {categoryLabel(category)}
               </option>
@@ -510,14 +376,14 @@ export function AdminCatalog() {
             {visibleGroups.map(group => {
               const p = group.parent ?? group.matches[0];
               const matched = group.matches.includes(p) ? p : group.matches[0];
-              const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? PRODUCTS.find(source => source.slug === p.slug)?.image;
+              const image = storefrontBySlug.get(p.slug)?.image;
               const family = colourFamily(p.slug);
               const storefrontTitle = familyTitles.get(family?.parentSlug ?? p.family_parent_slug ?? p.slug) ?? family?.name;
               return (
               <tr key={p.id} className="border-t">
                 <td className="p-4">
                   <div className="flex items-center gap-3">
-                    {image ? <img src={cloudinaryUrl(image, { width: 96, height: 120, crop: "fit" })} alt="" width={40} height={50} loading="lazy" decoding="async" className="h-[50px] w-10 shrink-0 object-contain bg-section" /> : <span aria-hidden="true" className="h-[50px] w-10 shrink-0 bg-section" />}
+                    <AdminProductThumbnail images={p.product_images} fallback={image} slug={p.slug} />
                     <div className="min-w-0">
                       <strong>{storefrontTitle ?? p.name}</strong>
                       {group.members.length > 1 && <span className="block text-xs text-muted-foreground">

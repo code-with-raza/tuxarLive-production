@@ -48,11 +48,11 @@ export function groupColourProducts(products: Product[]): Product[] {
         description: source.description, specs: source.specs }];
     });
     const title = product.storefrontTitle ?? family?.name ?? product.name;
-    return [{ ...product, name: title, seoTitle: `${title} | Tuxar`, colourOptions: options,
+    return [{ ...product, name: title, seoTitle: (family ? undefined : product.seoTitle) || `${title} | Tuxar`, colourOptions: options,
       gallery: [...new Set(options.flatMap(option => option.gallery))],
       colors: options.map(option => ({ name: option.colour, hex: option.hex })),
       sizes: [...new Set(options.flatMap(option => option.sizes))],
-      collections: [...new Set(orderedMembers.flatMap(member => bySlug.get(member.slug)?.collections ?? []))] }];
+      collections: [...new Set([...(product.collections ?? []), ...orderedMembers.flatMap(member => bySlug.get(member.slug)?.collections ?? [])])] }];
   });
 }
 

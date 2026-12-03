@@ -6,6 +6,8 @@ export type StorefrontPrice = {
   slug: string; status: string; price_pence: number; compare_price_pence: number | null;
   price_usd_cents?: number; compare_price_usd_cents?: number | null;
   storefront_title?: string | null; family_parent_slug?: string | null; family_colour?: string | null;
+  storefront_audience?: Product["audience"] | null;
+  storefront_collection?: string | null;
   product_images?: { url: string; position: number }[];
 };
 type ManagedProduct = StorefrontPrice & {
@@ -47,6 +49,8 @@ export function applyStorefrontPrices(products: Product[], rows: StorefrontPrice
     const gallery = galleryUrls(row);
     return [{ ...product, priceGBP: row.price_pence / 100,
       storefrontTitle: row.storefront_title ?? undefined,
+      audience: row.storefront_audience ?? product.audience,
+      collections: row.storefront_collection ? [...new Set([...(product.collections ?? []), row.storefront_collection])] : product.collections,
       colourParentSlug: row.family_parent_slug ?? undefined, colourLabel: row.family_colour ?? undefined,
       priceUSD: row.price_usd_cents === undefined ? undefined : row.price_usd_cents / 100,
       comparePriceUSD: row.compare_price_usd_cents == null ? undefined : row.compare_price_usd_cents / 100,
@@ -72,7 +76,7 @@ export function getStorefrontProducts(): Promise<Product[]> {
     // Page explicitly so PostgREST's row limit cannot silently hide the end of the catalogue.
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await supabase.from("products")
-        .select("slug,status,price_pence,compare_price_pence,price_usd_cents,compare_price_usd_cents,storefront_title,family_parent_slug,family_colour,product_images(url,position)").eq("status", "active")
+        .select("slug,status,price_pence,compare_price_pence,price_usd_cents,compare_price_usd_cents,storefront_title,family_parent_slug,family_colour,storefront_audience,storefront_collection,product_images(url,position)").eq("status", "active")
         .order("slug").range(offset, offset + 499).abortSignal(AbortSignal.timeout(15000));
       if (error) throw new Error("The catalogue could not be loaded. Please try again.");
       rows.push(...(data ?? []));

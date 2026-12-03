@@ -1,5 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, redirect, useElementScrollRestoration } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { PageHero } from "@/components/site/PageHero";
 import { ProductCard } from "@/components/site/ProductCard";
 import { COLLECTIONS, PRODUCTS, CATEGORY_META, type Category, type Product } from "@/data/products";
@@ -53,7 +53,17 @@ function DynamicCategory() {
   const [record, setRecord] = useState<any>(),
     [products, setProducts] = useState<Product[]>([]),
     [loading, setLoading] = useState(true);
+  const savedScroll = useElementScrollRestoration({ getElement: () => typeof window === "undefined" ? undefined : window });
+  const restoreAfterLoad = useRef(savedScroll);
   useEffect(() => {
+    if (loading || !restoreAfterLoad.current) return;
+    const { scrollX, scrollY } = restoreAfterLoad.current;
+    restoreAfterLoad.current = undefined;
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+  }, [loading]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
     void (async () => {
       const { data: cat } = await supabase
         .from("product_categories")
@@ -61,6 +71,7 @@ function DynamicCategory() {
         .eq("slug", category)
         .eq("status", "active")
         .maybeSingle();
+      if (!active) return;
       setRecord(cat);
       if (cat) {
         const inferredAudience = audience ?? (cat.audience === "women" || category.startsWith("women-") || /^women(?:'s)?\s/i.test(cat.name) ? "women" : "men");
@@ -76,6 +87,7 @@ function DynamicCategory() {
           )
           .in("category", CATEGORY_CHILDREN[category] ?? [category])
           .eq("status", "active");
+        if (!active) return;
         setProducts(
           groupColourProducts([...LOCAL_JACKET_PRODUCTS.filter((draft) => (CATEGORY_CHILDREN[category] ?? [category]).includes(draft.category)
             || draft.collections?.includes(draftCollection?.slug ?? category)
@@ -95,6 +107,7 @@ function DynamicCategory() {
               tagline: r.tagline,
               description: r.description,
               category: r.category,
+              audience: r.storefront_audience ?? base?.audience,
               priceGBP: r.price_pence / 100,
               priceUSD: r.price_usd_cents == null ? undefined : r.price_usd_cents / 100,
               comparePriceUSD: r.compare_price_usd_cents == null ? undefined : r.compare_price_usd_cents / 100,
@@ -115,11 +128,12 @@ function DynamicCategory() {
               reviewCount: base?.reviewCount ?? 0,
               inStock: variants.some((v: any) => v.stock > 0),
             } as Product;
-          })].filter((product) => isProductForAudience(product, inferredAudience))),
+          })]).filter((product) => isProductForAudience(product, inferredAudience)),
         );
       }
       setLoading(false);
     })();
+    return () => { active = false; };
   }, [category, audience]);
   if (loading)
     return <div className="min-h-[55vh] grid place-items-center">Loading collection…</div>;

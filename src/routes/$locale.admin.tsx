@@ -614,7 +614,7 @@ function OrdersDashboard({
   ];
 
   return (
-    <main className="min-h-[72vh] bg-[#f4f4f2] border-t">
+    <main className="admin-actions min-h-[72vh] bg-[#f4f4f2] border-t">
       <div className="grid lg:grid-cols-[245px_minmax(0,1fr)]">
         <aside className="bg-[#111111] text-white lg:min-h-[calc(100vh-90px)] flex flex-col">
           <div className="px-6 py-7 border-b border-white/10">

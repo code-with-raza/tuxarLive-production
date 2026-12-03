@@ -140,11 +140,13 @@ test('actual managed Suede and Motorcycle categories render women drafts when da
   for (const [category, audience, expected] of [['suede-jackets', 'women', 3], ['legacy-suede-id', 'women', 3], ['suede-jackets', 'men', 10], ['motorcycle-jackets', 'women', 11], ['women-motorcycle-jackets', 'women', 11], ['women-motorcycle-suits', 'women', 8], ['motorcycle-tops', 'women', 8], ['women-aviator-jackets', 'women', 5], ['legacy-aviator-id', 'women', 5], ['varsity', 'women', 4], ['women-varsity-jackets', 'women', 4], ['racing', 'women', 4], ['women-racing-jackets', 'women', 4], ['women-shearling-jackets', 'women', 6], ['legacy-shearling-id', 'women', 6], ['women-puffer-jackets', 'women', 3], ['legacy-puffer-id', 'women', 3], ['legacy-puffer-no-audience', undefined, 3]]) {
     const states = [], effects = [];
     let stateIndex = 0;
+    let restoredScroll;
+    const savedScroll = { current: { scrollX: 0, scrollY: 640 } };
     const exports = {};
     const record = { slug: category, name: category.includes('puffer') ? 'Women Puffer Jackets' : category.includes('shearling') ? 'Women Shearling Jackets' : category.includes('racing') ? 'Racing' : category.includes('varsity') ? 'Varsity' : category.includes('aviator') ? 'Women Aviator Jackets' : /suits|tops/.test(category) ? 'Motorcycle Tops' : category.includes('motorcycle') ? 'MotorCycle Jackets' : 'Suede Jackets', audience: 'both', show_hero: true, show_product_count: true, show_filters: true };
     const modules = {
-      '@tanstack/react-router': { createFileRoute: () => options => ({ ...options, useParams: () => ({ locale: 'en', category }), useSearch: () => ({ audience }) }) },
-      react: { useState: initial => { const index = stateIndex++; if (index >= states.length) states.push(initial); return [states[index], value => { states[index] = value; }]; }, useEffect: effect => effects.push(effect) },
+      '@tanstack/react-router': { createFileRoute: () => options => ({ ...options, useParams: () => ({ locale: 'en', category }), useSearch: () => ({ audience }) }), useElementScrollRestoration: () => ({ scrollX: 0, scrollY: 640 }) },
+      react: { useRef: () => savedScroll, useState: initial => { const index = stateIndex++; if (index >= states.length) states.push(initial); return [states[index], value => { states[index] = value; }]; }, useEffect: effect => effects.push(effect) },
       'react/jsx-runtime': jsxRuntime,
       '@/components/site/PageHero': { PageHero: ({ title }) => React.createElement('h1', null, title) },
       '@/components/site/ProductCard': { ProductCard: ({ p }) => React.createElement('article', { 'data-product': p.slug }, p.name, React.createElement('img', { src: p.image, alt: p.name })) },
@@ -161,15 +163,19 @@ test('actual managed Suede and Motorcycle categories render women drafts when da
       '@/lib/catalogue-preview-edits': { previewCollection: collection => collection },
       '@/lib/product-colour-families': { groupColourProducts: products => products },
     };
-    vm.runInNewContext(code, { exports, require: name => { assert.ok(name in modules, name); return modules[name]; } });
+    vm.runInNewContext(code, { exports, window: { scrollTo: ({ top }) => { restoredScroll = top; } }, require: name => { assert.ok(name in modules, name); return modules[name]; } });
     exports.Route.component();
-    effects[0]();
+    effects.shift()();
+    assert.equal(restoredScroll, undefined, 'Scrolling waits until the catalogue has loaded');
+    effects.shift()();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(states[2], false, 'Loading completes');
     assert.equal(states[1].length, expected);
     assert.ok(states[1].every(product => audienceHelpers.isProductForAudience(product, audience ?? 'women')));
     stateIndex = 0;
     const html = renderToStaticMarkup(exports.Route.component());
+    effects.shift()();
+    assert.equal(restoredScroll, 640, 'Scrolling returns to the saved position after loading');
     assert.equal((html.match(/data-product=/g) ?? []).length, expected);
     assert.ok(!html.includes('No active products are assigned'));
     if (category.includes('puffer')) {

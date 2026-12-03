@@ -17,7 +17,7 @@ import { categoryLabel, categoryIncludes } from "@/lib/catalogCategories";
 import { formatOrderAmount } from "@/lib/order-money";
 import { legacyCatalogueCents } from "@/lib/catalogue-money";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { matchesCatalogueSearch, normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
+import { groupCatalogueRows, matchesCatalogueSearch, normaliseCatalogueSearch, previewAdminRows } from "@/lib/admin-catalogue-preview";
 import { colourFamily } from "@/lib/product-colour-families";
 import { getLocalizedProductName, SUPPORTED_LOCALES } from "@/i18n/i18n";
 
@@ -286,6 +286,9 @@ export function AdminCatalog() {
       (!maxPrice || price <= Number(maxPrice))
     );
   });
+  const parentKey = (row: ProductRow) => colourFamily(row.slug)?.parentSlug ?? row.family_parent_slug ?? row.slug;
+  const groups = groupCatalogueRows(products, visibleProducts, parentKey);
+  const visibleGroups = groups.filter(group => group.matches.length);
   return (
     <section>
       <div className="flex justify-end mb-4">
@@ -328,6 +331,7 @@ export function AdminCatalog() {
             Refresh
           </button>
           <button
+            disabled={busy || uploadingColours.length > 0}
             onClick={() => setShowForm((v) => !v)}
             className="bg-foreground text-background px-5 inline-flex items-center gap-2 text-xs uppercase tracking-widest"
           >
@@ -342,6 +346,7 @@ export function AdminCatalog() {
             <strong>New product</strong>
             <button
               type="button"
+              disabled={busy || uploadingColours.length > 0}
               onClick={() => {
                 setShowForm(false);
                 setDraftColours([newDraftColour()]);
@@ -403,7 +408,7 @@ export function AdminCatalog() {
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
           />
-          <AdminDraftColours colours={draftColours} setColours={setDraftColours} onMediaBusy={(key, uploading) =>
+          <AdminDraftColours colours={draftColours} setColours={setDraftColours} mediaBusy={uploadingColours.length > 0} onMediaBusy={(key, uploading) =>
             setUploadingColours(current => uploading ? [...new Set([...current, key])] : current.filter(item => item !== key))} />
           <input
             className={field}
@@ -432,7 +437,7 @@ export function AdminCatalog() {
         <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest">
           <SlidersHorizontal className="h-4 w-4" /> Filters
           <span className="ml-auto normal-case tracking-normal text-muted-foreground">
-            {visibleProducts.length} of {products.length} products
+            {visibleGroups.length} of {groups.length} products
           </span>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -502,7 +507,9 @@ export function AdminCatalog() {
             </tr>
           </thead>
           <tbody>
-            {visibleProducts.map((p) => {
+            {visibleGroups.map(group => {
+              const p = group.parent ?? group.matches[0];
+              const matched = group.matches.includes(p) ? p : group.matches[0];
               const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? PRODUCTS.find(source => source.slug === p.slug)?.image;
               const family = colourFamily(p.slug);
               const storefrontTitle = familyTitles.get(family?.parentSlug ?? p.family_parent_slug ?? p.slug) ?? family?.name;
@@ -512,8 +519,10 @@ export function AdminCatalog() {
                   <div className="flex items-center gap-3">
                     {image ? <img src={cloudinaryUrl(image, { width: 96, height: 120, crop: "fit" })} alt="" width={40} height={50} loading="lazy" decoding="async" className="h-[50px] w-10 shrink-0 object-contain bg-section" /> : <span aria-hidden="true" className="h-[50px] w-10 shrink-0 bg-section" />}
                     <div className="min-w-0">
-                      <strong>{p.name}</strong>
-                      {storefrontTitle && storefrontTitle !== p.name && <span className="block text-xs text-muted-foreground">Storefront: {storefrontTitle}</span>}
+                      <strong>{storefrontTitle ?? p.name}</strong>
+                      {group.members.length > 1 && <span className="block text-xs text-muted-foreground">
+                        {group.members.length} colours{group.matches.length !== group.members.length ? ` · ${group.matches.length} matched` : ""}
+                      </span>}
                       {p.product_code && <code className="block text-xs text-muted-foreground">{p.product_code}</code>}
                       {p.id.startsWith("preview--") && <span className="block text-xs text-muted-foreground">Local preview · not published</span>}
                       <span className="block text-xs text-muted-foreground">/{p.slug}</span>
@@ -536,12 +545,12 @@ export function AdminCatalog() {
                   </select>
                 </td>
                 <td className="p-4">{formatOrderAmount(p.price_usd_cents ?? legacyCatalogueCents(p.price_pence), "USD")}</td>
-                <td className="p-4">{p.product_variants.reduce((n, v) => n + v.stock, 0)}</td>
+                <td className="p-4">{group.members.reduce((total, member) => total + member.product_variants.reduce((sum, variant) => sum + variant.stock, 0), 0)}</td>
                 <td className="p-4 capitalize">{p.status}</td>
                 <td className="p-4">
                   <div className="flex gap-2">
                     <button
-                      onClick={() => void beginEdit(p)}
+                      onClick={() => void beginEdit(matched)}
                       className="border px-3 py-2 inline-flex gap-2"
                     >
                       <Pencil className="h-4 w-4" />
@@ -549,7 +558,7 @@ export function AdminCatalog() {
                     </button>
                     <button
                       onClick={() => void status(p, p.status === "archived" ? "draft" : "archived")}
-                      disabled={p.id.startsWith("preview--")}
+                      disabled={!group.parent || p.id.startsWith("preview--")}
                       className="border px-3 py-2 inline-flex gap-2"
                     >
                       <Archive className="h-4 w-4" />

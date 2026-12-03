@@ -22,11 +22,12 @@ type Props = {
   contextName: string;
   scope?: "website" | "email";
   defaultRole?: string;
-  onUploaded?: (asset: Media) => void;
+  onUploaded?: (asset: Media) => void | Promise<void>;
   onSelect?: (asset: Media) => void;
   onArchive?: (id: string) => void;
   onBusyChange?: (busy: boolean) => void;
   compact?: boolean;
+  multiple?: boolean;
 };
 export function AdminMediaManager({
   entityType,
@@ -40,6 +41,7 @@ export function AdminMediaManager({
   onArchive,
   onBusyChange,
   compact,
+  multiple = false,
 }: Props) {
   const [items, setItems] = useState<Media[]>([]),
     [busy, setBusy] = useState(false),
@@ -70,15 +72,14 @@ export function AdminMediaManager({
   useEffect(() => {
     void load();
   }, [load]);
-  const upload = async (file: File | string) => {
-    setBusy(true);
-    onBusyChange?.(true);
+  const uploadOne = async (file: File | string, position: number) => {
     try {
       if (typeof file === "string" && !/^https:\/\//i.test(file))
         throw new Error("Enter a secure HTTPS image URL");
+      if (typeof file !== "string" && file.size > 5 * 1024 * 1024) throw new Error("Image must be 5 MB or smaller");
       const role = defaultRole,
         base = seoSlug(contextName) || "image",
-        publicId = `${base}-${role}-${Date.now()}`;
+        publicId = `${base}-${role}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
       const { data: sign, error } = await supabase.functions.invoke("cloudinary-sign-upload", {
         body: { scope, folder: `${entityType}/${base}`, publicId },
       });
@@ -121,7 +122,7 @@ export function AdminMediaManager({
         entity_id: entityId ?? null,
         entity_key: entityKey ?? null,
         media_role: role,
-        position: items.length,
+        position,
       };
       const { data: saved, error: savedError } = await supabase
         .from("media_assets")
@@ -129,27 +130,35 @@ export function AdminMediaManager({
         .select()
         .single();
       if (savedError) throw savedError;
-      toast.success("Image added to Cloudinary");
-      setUrl("");
-      await load();
-      onUploaded?.(saved as Media);
+      await onUploaded?.(saved as Media);
+      return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Image upload failed");
+      const message = e instanceof Error ? e.message : "Image upload failed";
+      toast.error(typeof file === "string" ? message : `${file.name}: ${message}`);
+      return false;
+    }
+  };
+  const upload = async (files: (File | string)[]) => {
+    setBusy(true);
+    onBusyChange?.(true);
+    try {
+      let count = 0;
+      const firstPosition = Math.max(-1, ...items.map(item => item.position)) + 1;
+      for (const [index, file] of files.entries()) {
+        if (await uploadOne(file, firstPosition + index)) count += 1;
+      }
+      if (count) { toast.success(count === 1 ? "Image added" : `${count} images added`); setUrl(""); }
+      await load();
     } finally {
       setBusy(false);
       onBusyChange?.(false);
     }
   };
   const fileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.currentTarget.files?.[0];
+    const files = Array.from(e.currentTarget.files ?? []);
     // Allow choosing the same file again after a failed/oversized upload.
     e.currentTarget.value = "";
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be 5 MB or smaller");
-      return;
-    }
-    void upload(file);
+    if (files.length) void upload(files);
   };
   const archive = async (id: string) => {
     const { error } = await supabase
@@ -165,7 +174,8 @@ export function AdminMediaManager({
       <input
         ref={fileInput}
         type="file"
-        aria-label="Choose image file"
+        aria-label={multiple ? "Choose image files" : "Choose image file"}
+        multiple={multiple}
         accept={scope === "email" ? "image/jpeg,image/png,image/gif,image/webp" : "image/jpeg,image/png,image/webp,image/avif"}
         className="hidden"
         disabled={busy}
@@ -179,7 +189,7 @@ export function AdminMediaManager({
           className={`border px-3 py-2 text-xs uppercase tracking-wider ${mode === "file" ? "bg-foreground text-background" : ""}`}
         >
           <ImagePlus className="mr-2 inline h-4 w-4" />
-          Add image
+          {multiple ? "Add images" : "Add image"}
         </button>
         <button
           type="button"
@@ -196,7 +206,7 @@ export function AdminMediaManager({
       </div>
       {mode === "file" ? (
         <button type="button" disabled={busy} onClick={openFilePicker} className="flex min-h-24 w-full cursor-pointer items-center justify-center border border-dashed bg-section text-sm disabled:cursor-wait">
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : "Choose an image (maximum 5 MB)"}
+          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : multiple ? "Choose images (maximum 5 MB each)" : "Choose an image (maximum 5 MB)"}
         </button>
       ) : (
         <div className="flex">
@@ -209,7 +219,7 @@ export function AdminMediaManager({
           <button
             type="button"
             disabled={busy || !url}
-            onClick={() => void upload(url)}
+            onClick={() => void upload([url])}
             className="border border-l-0 px-5 text-xs uppercase tracking-wider"
           >
             {busy ? "Importing…" : "Import"}

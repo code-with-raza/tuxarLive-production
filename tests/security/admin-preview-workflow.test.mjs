@@ -41,6 +41,19 @@ test("admin search matches partial words across the displayed name and colour re
   assert.deepEqual(search("tx-00001026"), [rows[0]]);
 });
 
+test("a child match keeps its parent listing and the matching colour record", async () => {
+  const { groupCatalogueRows } = await moduleAt("src/lib/admin-catalogue-preview.ts");
+  const parent = { slug: "biker", title: "Biker Jacket" };
+  const child = { slug: "biker-navy", parent: "biker", code: "TX-123" };
+  const single = { slug: "gloves" };
+  const groups = groupCatalogueRows([child, parent, single], [child], row => row.parent ?? row.slug);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].parent, parent);
+  assert.deepEqual([...groups[0].matches], [child]);
+  assert.deepEqual([...groups[0].members], [child, parent]);
+  assert.equal(groups[1].matches.length, 0);
+});
+
 test("admin search includes the exact missing women product and tolerates smart apostrophes", async () => {
   const api = await moduleAt("src/lib/admin-catalogue-preview.ts");
   const name = "Women's Brown Round-Neck Leather Jacket";

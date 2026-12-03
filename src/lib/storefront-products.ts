@@ -31,7 +31,8 @@ function fromManagedProduct(row: ManagedProduct): Product {
     seoTitle: row.seo_title || undefined, seoDescription: row.seo_description || undefined,
     collections: row.product_collections?.map(item => item.collection_slug),
     priceGBP: row.price_pence / 100, currency: "GBP", gallery, image: gallery[0] ?? "",
-    colors: row.family_colour ? [{ name: row.family_colour, hex: variants.find(item => item.color === row.family_colour)?.color_hex ?? "#111111" }] : [],
+    colors: row.family_colour ? [{ name: row.family_colour, hex: variants.find(item => item.color === row.family_colour)?.color_hex ?? "#111111" }] :
+      [...new Map(variants.map(item => [item.color, { name: item.color, hex: item.color_hex }])).values()],
     sizes: [...new Set(variants.map(item => item.size))], inStock: variants.some(item => item.active && item.stock > 0),
     rating: 0, reviewCount: 0, specs: [],
   };
@@ -79,7 +80,8 @@ export function getStorefrontProducts(): Promise<Product[]> {
     }
     const bundled = new Set(PRODUCTS.map(product => product.slug));
     const managed: Product[] = [];
-    const slugs = rows.filter(row => row.family_colour && !bundled.has(row.slug)).map(row => row.slug);
+    const linkedParents = new Set(rows.map(row => row.family_parent_slug).filter(Boolean));
+    const slugs = rows.filter(row => (row.family_colour || linkedParents.has(row.slug)) && !bundled.has(row.slug)).map(row => row.slug);
     for (let offset = 0; offset < slugs.length; offset += 100) {
       const { data, error } = await supabase.from("products")
         .select("slug,name,description,tagline,category,material,weight,seo_title,seo_description,price_pence,family_colour,product_images(url,position),product_variants(color,color_hex,size,active,stock),product_collections(collection_slug)")

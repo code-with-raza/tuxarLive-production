@@ -34,7 +34,7 @@ export function groupColourProducts(products: Product[]): Product[] {
     if (family && product.slug !== family.parentSlug) return [];
     const siblings = children.get(product.slug) ?? [];
     if (!family && !product.colourLabel && !siblings.length) return [product];
-    const members = family?.members ?? [{ slug: product.slug, colour: product.colourLabel ?? product.colors[0]?.name }];
+    const members = family?.members ?? product.colors.map(colour => ({ slug: product.slug, colour: colour.name }));
     const orderedMembers = [...[...members].sort((a, b) => Number(b.slug === product.slug) - Number(a.slug === product.slug)),
       ...siblings.map(child => ({ slug: child.slug, colour: child.colourLabel }))];
     const options = orderedMembers.flatMap(member => {
@@ -58,11 +58,11 @@ export function groupColourProducts(products: Product[]): Product[] {
 
 export function colourProduct(product: Product, colour: string, inventory?: ProductVariantStock[]) {
   const source = inventory?.find(variant => variant.color === colour)?.sourceSlug;
-  return product.colourOptions?.find(option => source ? option.slug === source : option.colour === colour);
+  return product.colourOptions?.find(option => option.colour === colour && (!source || option.slug === source));
 }
 
 export function inventoryProductSlugs(product: Product): string[] {
-  return product.colourOptions?.map(option => option.slug) ?? [product.slug];
+  return product.colourOptions ? [...new Set(product.colourOptions.map(option => option.slug))] : [product.slug];
 }
 
 export function colourFamilyInventory(product: Product, rows: { slug: string; product_variants: ProductVariantStock[] }[]): ProductVariantStock[] {

@@ -24,6 +24,16 @@ test('a database-created family displays its saved title and keeps each colour p
  assert.equal(api.colourProduct(group,'Navy').image,'new-jacket-colour-2.webp');
  assert.equal(api.groupColourProducts([navy]).length,0);
 });
+test('adding a child to a parent with several legacy colours keeps all its selectable colours',()=>{
+ const make=(slug,colors,extra={})=>({slug,name:slug,colors:colors.map(name=>({name,hex:'#111111'})),sizes:['M'],
+  image:slug+'.webp',gallery:[slug+'.webp'],priceGBP:80,...extra});
+ const parent=make('old-jacket',['Black','Tan']);
+ const navy=make('old-jacket-colour-2',['Navy'],{colourLabel:'Navy',colourParentSlug:parent.slug});
+ const [group]=api.groupColourProducts([parent,navy]);
+ assert.deepEqual([...group.colors.map(item=>item.name)],['Black','Tan','Navy']);
+ assert.equal(api.colourProduct(group,'Tan',[{color:'Tan',sourceSlug:parent.slug}]).colour,'Tan');
+ assert.deepEqual([...api.inventoryProductSlugs(group)],[parent.slug,navy.slug]);
+});
 test('all configured families use existing same-design records with unique colours and complete titles',()=>{
  const accessories=module('src/data/products/accessories.ts',()=>({getProductAsset:url=>url})).ACCESSORY_PRODUCTS;
  const catalogue=[...['approved-catalogue','approved-womens-catalogue'].flatMap(file=>JSON.parse(fs.readFileSync(`src/data/products/${file}.json`,'utf8')).products),...accessories];

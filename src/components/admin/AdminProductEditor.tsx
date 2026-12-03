@@ -9,6 +9,7 @@ import { getProductAsset } from "@/assets";
 import { categoryLabel } from "@/lib/catalogCategories";
 import { colourFamily } from "@/lib/product-colour-families";
 import { AdminDraftColours, draftColourPayload, newDraftColour } from "./AdminDraftColours";
+import { colourPriceCents, type ColourPrices } from "@/lib/admin-colour-prices";
 
 type Variant = {
   id: string;
@@ -45,7 +46,7 @@ function ProductSlugEditor({ slug, locale }: { slug: string; locale: string }) {
 }
 
 type FamilyRow = { id: string; slug: string; name: string; storefront_title: string | null; family_parent_slug: string | null; family_colour: string | null };
-type FamilyChoice = { id: string; label: string; colour: string; hex?: string };
+type FamilyChoice = { id: string; label: string; colour: string; hex?: string; image?: string; prices: ColourPrices };
 
 function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
   const [choices, setChoices] = useState<FamilyChoice[]>([]);
@@ -60,7 +61,11 @@ function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
   const [draftColours, setDraftColours] = useState(() => [newDraftColour()]);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
-  const select = "id,slug,name,storefront_title,family_parent_slug,family_colour,product_variants(color,color_hex)";
+  const [priceEdits, setPriceEdits] = useState<Record<string, ColourPrices>>({});
+  const [savingPrice, setSavingPrice] = useState<string | null>(null);
+  const [galleryId, setGalleryId] = useState<string | null>(null);
+  const [grouped, setGrouped] = useState(false);
+  const select = "id,slug,name,storefront_title,family_parent_slug,family_colour,price_usd_cents,compare_price_usd_cents,product_images(url,position),product_variants(color,color_hex)";
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError("");
     const first = await supabase.from("products").select(select).eq("id", id).abortSignal(signal ?? AbortSignal.timeout(15000)).single();
@@ -76,14 +81,22 @@ function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
     if (signal?.aborted) return;
     const main = known.data?.find(row => row.slug === parentSlug);
     if (known.error || added.error || !main) { setError(known.error?.message ?? added.error?.message ?? "Parent product not found."); setLoading(false); return; }
-    const familyRows = (fixed?.members ?? [{slug: main.slug, colour: main.family_colour ?? ""}]).flatMap(member => {
-      const row = known.data?.find(candidate => candidate.slug === member.slug);
-      return row ? [{ id: row.id, label: member.colour, colour: member.colour,
-        hex: row.product_variants.find(variant => variant.color === member.colour)?.color_hex }] : [];
+    const choice = (row: typeof main, colour: string): FamilyChoice => ({
+      id: row.id, label: colour || "Parent", colour,
+      hex: row.product_variants.find(variant => variant.color === colour)?.color_hex,
+      image: [...(row.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url,
+      prices: { price: (row.price_usd_cents / 100).toFixed(2),
+        compare: row.compare_price_usd_cents === null ? "" : (row.compare_price_usd_cents / 100).toFixed(2) },
     });
-    const variants = [...familyRows, ...(added.data ?? []).map(row => ({ id: row.id, label: row.family_colour ?? row.name,
-      colour: row.family_colour ?? "", hex: row.product_variants.find(variant => variant.color === row.family_colour)?.color_hex }))];
-    setChoices(fixed || main.family_colour || variants.length > 1 ? variants : []);
+    const parentColours = [...new Set(main.product_variants.map(variant => variant.color))];
+    const parentColour = main.family_colour ?? (parentColours.length === 1 ? parentColours[0] : "");
+    const familyRows = (fixed?.members ?? [{slug: main.slug, colour: parentColour}]).flatMap(member => {
+      const row = known.data?.find(candidate => candidate.slug === member.slug);
+      return row ? [choice(row, member.colour)] : [];
+    });
+    const variants = [...familyRows, ...(added.data ?? []).map(row => choice(row, row.family_colour ?? row.name))];
+    setGrouped(Boolean(fixed || main.family_colour || variants.length > 1));
+    setChoices(variants);
     setParent(main);
     const heading = main.storefront_title ?? fixed?.name ?? main.name;
     setSavedTitle(heading); setTitle(heading);
@@ -98,6 +111,24 @@ function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
       if (result.error) { toast.error(result.error.message); return; }
       setSavedTitle(title.trim()); setTitle(title.trim()); toast.success("Storefront title saved");
     } finally { setSavingTitle(false); }
+  };
+  const savePrices = async (choice: FamilyChoice, prices: ColourPrices) => {
+    if (savingPrice) return;
+    setSavingPrice(choice.id);
+    try {
+      const values = colourPriceCents(prices);
+      const original = colourPriceCents(choice.prices);
+      let query = supabase.from("products").update({ ...values, updated_at: new Date().toISOString() })
+        .eq("id", choice.id).eq("price_usd_cents", original.price_usd_cents);
+      query = original.compare_price_usd_cents === null
+        ? query.is("compare_price_usd_cents", null) : query.eq("compare_price_usd_cents", original.compare_price_usd_cents);
+      const result = await query.select("id").maybeSingle();
+      if (result.error || !result.data) throw new Error(result.error?.message ?? "Prices changed since this page loaded. Reload and review them before saving.");
+      setChoices(rows => rows.map(row => row.id === choice.id ? { ...row, prices } : row));
+      toast.success("Prices saved");
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Prices could not be saved.");
+    } finally { setSavingPrice(null); }
   };
   const addColour = async (event: FormEvent) => {
     event.preventDefault();
@@ -124,15 +155,21 @@ function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
   if (loading) return <p role="status" className="container-luxe py-12">Loading product…</p>;
   if (error) return <div role="alert" className="container-luxe py-12">{error} <button className="underline" onClick={() => void load()}>Retry</button></div>;
   const current = choices.find(choice => choice.id === selected);
+  const parentChoice = choices.find(choice => choice.id === parent?.id);
+  const parentPrices = parentChoice && (priceEdits[parentChoice.id] ?? parentChoice.prices);
   return <DatabaseProductEditor key={selected} id={selected} locale={locale}
     family={current ? {
-      choices, current, select: setSelected, title, setTitle, savedTitle, saveTitle, savingTitle,
+      choices, current, select: setSelected, title, setTitle, savedTitle, saveTitle, savingTitle, grouped,
+      parentId: parent?.id, parentPrices, priceEdits, savingPrice, savePrices,
+      setPrice: (key, prices) => setPriceEdits(rows => ({ ...rows, [key]: prices })),
+      galleryOpen: galleryId === selected, setGallery: setGalleryId,
+      onImageChange: (image) => setChoices(rows => rows.map(row => row.id === selected ? { ...row, image } : row)),
       onAdd: () => setAdding(true),
       addForm: adding && <form onSubmit={addColour} className="space-y-3">
-        <AdminDraftColours colours={draftColours} setColours={setDraftColours} single onMediaBusy={(_key, busy) => setUploading(busy)} />
+        <AdminDraftColours colours={draftColours} setColours={setDraftColours} single parentPrices={parentPrices} mediaBusy={uploading} onMediaBusy={(_key, busy) => setUploading(busy)} />
         <div className="flex flex-wrap gap-2">
           <button disabled={uploading || creating} className="border min-h-11 px-4 text-sm bg-foreground text-background">Save colour draft</button>
-          <button type="button" disabled={creating} className="border min-h-11 px-4 text-sm" onClick={() => setAdding(false)}>Cancel</button>
+          <button type="button" disabled={creating || uploading} className="border min-h-11 px-4 text-sm" onClick={() => setAdding(false)}>Cancel</button>
         </div>
       </form>,
     } : undefined} />;
@@ -140,11 +177,20 @@ function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
 
 function DatabaseProductEditor({ id, locale, family }: {
   id: string; locale: string;
-  family?: { choices: FamilyChoice[]; current: FamilyChoice; select: (id: string) => void; title: string; setTitle: (name: string) => void; savedTitle: string; saveTitle: () => Promise<void>; savingTitle: boolean; onAdd: () => void; addForm: ReactNode };
+  family?: {
+    choices: FamilyChoice[]; current: FamilyChoice; select: (id: string) => void; grouped: boolean;
+    title: string; setTitle: (name: string) => void; savedTitle: string; saveTitle: () => Promise<void>; savingTitle: boolean;
+    onAdd: () => void; addForm: ReactNode; parentId?: string; parentPrices?: ColourPrices;
+    priceEdits: Record<string, ColourPrices>; setPrice: (id: string, prices: ColourPrices) => void;
+    savePrices: (choice: FamilyChoice, prices: ColourPrices) => Promise<void>; savingPrice: string | null;
+    galleryOpen: boolean; setGallery: (id: string | null) => void; onImageChange: (url?: string) => void;
+  };
 }) {
   const [product, setProduct] = useState<any>(null);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [images, setImages] = useState<Media[]>([]);
+  const galleryImages = useRef<Media[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [styleCategories, setStyleCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>(fallbackCategories);
   const [loading, setLoading] = useState(true);
@@ -171,9 +217,8 @@ function DatabaseProductEditor({ id, locale, family }: {
         .filter(slug => !["best-sellers", "featured-pieces", "new-in", "all", "leather-jackets"].includes(slug)));
       setVariants(result.data.product_variants ?? []);
       savedVariants.current = new Map((result.data.product_variants ?? []).map((item: Variant) => [item.id, item]));
-      setImages(
-        (result.data.product_images ?? []).sort((a: Media, b: Media) => a.position - b.position),
-      );
+      galleryImages.current = (result.data.product_images ?? []).sort((a: Media, b: Media) => a.position - b.position);
+      setImages(galleryImages.current);
     }
     setLoading(false);
   }, [id]);
@@ -270,18 +315,24 @@ function DatabaseProductEditor({ id, locale, family }: {
     else setVariants((rows) => rows.filter((x) => x.id !== v.id));
   };
   const removeImage = async (media: Media) => {
-    const result = await supabase.from("product_images").delete().eq("id", media.id);
+    const result = await supabase.from("product_images").delete().eq("id", media.id).eq("product_id", id);
     if (result.error) toast.error(result.error.message);
-    else setImages((rows) => rows.filter((x) => x.id !== media.id));
+    else {
+      galleryImages.current = galleryImages.current.filter(image => image.id !== media.id);
+      setImages(galleryImages.current);
+      family?.onImageChange(galleryImages.current[0]?.url);
+    }
   };
   const linkImage = async (asset: { id: string; secure_url: string; alt_text: string }) => {
-    if (images.some(image => image.url === asset.secure_url)) return;
+    if (galleryImages.current.some(image => image.url === asset.secure_url)) return;
     const result = await supabase.from("product_images").insert({
       product_id: id, url: asset.secure_url, alt_text: asset.alt_text,
-      position: Math.max(-1, ...images.map(image => image.position)) + 1, media_asset_id: asset.id,
+      position: Math.max(-1, ...galleryImages.current.map(image => image.position)) + 1, media_asset_id: asset.id,
     }).select("id,url,alt_text,position").single();
-    if (result.error) toast.error(result.error.message);
-    else { setImages(rows => [...rows, result.data]); toast.success("Colour image saved"); }
+    if (result.error) throw new Error(result.error.message);
+    galleryImages.current = [...galleryImages.current, result.data];
+    setImages(galleryImages.current);
+    family?.onImageChange(galleryImages.current[0]?.url);
   };
   if (loading)
     return (
@@ -290,6 +341,48 @@ function DatabaseProductEditor({ id, locale, family }: {
       </div>
     );
   if (!product) return <div className="container-luxe py-20">Product not found.</div>;
+  const gallery = (
+<section className="bg-background border p-6">
+              <div className="mb-4">
+                <h2 className="font-display text-2xl">{family ? `${family.current.label} images` : "Media"}</h2>
+              </div>
+              <AdminMediaManager
+                entityType="product"
+                entityId={id}
+                contextName={product.name}
+                scope="website"
+                defaultRole="gallery"
+                compact multiple
+                onBusyChange={setUploadingImages}
+                onUploaded={linkImage}
+                onSelect={asset => void linkImage(asset).catch(error => toast.error(error.message))}
+              />
+              {images.length ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {images.map((image) => (
+                    <div key={image.id} className="relative border aspect-square bg-section">
+                      <img
+                        src={getProductAsset(image.url)}
+                        alt={image.alt_text}
+                        className="w-full h-full object-contain"
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadingImages}
+                        onClick={() => void removeImage(image)}
+                        className="absolute right-2 top-2 bg-background border p-2"
+                        aria-label="Remove image"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No images uploaded.</p>
+              )}
+            </section>
+  );
   return (
     <main className="bg-section min-h-screen py-10">
       <div className="container-luxe max-w-6xl">
@@ -306,7 +399,7 @@ function DatabaseProductEditor({ id, locale, family }: {
         <div className="flex justify-between items-end mb-8">
           <div>
             <p className="eyebrow">Product editor</p>
-            <h1 className="font-display text-4xl">{family?.savedTitle ?? product.name}</h1>
+            <h1 className="font-display text-4xl">{family?.grouped ? family.savedTitle : product.name}</h1>
           </div>
           <button
             form="product-form"
@@ -318,35 +411,61 @@ function DatabaseProductEditor({ id, locale, family }: {
           </button>
         </div>
         {family && <section className="mb-6 bg-background border p-6 space-y-4">
-          <div className="flex flex-wrap gap-3 items-end">
+          {family.grouped && <div className="flex flex-wrap gap-3 items-end">
             <label className="grow min-w-48 text-xs uppercase tracking-widest">Storefront title (English)
               <input className={`${field} mt-2`} value={family.title} maxLength={200} onChange={event => family.setTitle(event.target.value)} />
             </label>
             <button type="button" disabled={family.savingTitle || !family.title.trim() || family.title.trim() === family.savedTitle} className="h-11 border px-4 text-sm" onClick={() => void family.saveTitle()}>Save title</button>
-          </div>
+          </div>}
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <h2 className="font-display text-2xl">Colours and inventory</h2>
-            {!family.addForm && <button type="button" disabled={saving} className="border min-h-11 px-4 text-sm" onClick={() => {
+            <h2 className="font-display text-2xl">Colour schemes</h2>
+            {!family.addForm && <button type="button" disabled={saving || uploadingImages} className="border min-h-11 px-4 text-sm" onClick={() => {
               if (!dirty.current || window.confirm("Add a colour and discard this colour’s unsaved edits when the draft is saved?")) family.onAdd();
             }}>+ Add colour</button>}
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Product colours">
-            {family.choices.map(choice => <button key={choice.id} type="button" disabled={saving} aria-pressed={choice.id === id}
-              className={`border min-h-11 px-4 text-sm inline-flex items-center gap-2 ${choice.id === id ? "bg-foreground text-background" : ""}`}
-              onClick={() => {
-                if (choice.id !== id && (!dirty.current || window.confirm("Switch colour and discard unsaved edits?"))) family.select(choice.id);
-              }}>
-              {choice.hex && /^#[0-9a-f]{6}$/i.test(choice.hex) && <span aria-hidden="true" className="size-3 rounded-full border border-current" style={{ backgroundColor: choice.hex }} />}
-              {choice.label}
-            </button>)}
+          <div role="group" aria-label="Colour schemes">
+            {family.choices.map(choice => {
+              const prices = family.priceEdits[choice.id] ?? choice.prices;
+              const isParent = choice.id === family.parentId;
+              const open = (showImages: boolean) => {
+                if (choice.id !== id && dirty.current && !window.confirm("Switch colour and discard unsaved product or stock edits?")) return;
+                family.setGallery(showImages ? choice.id : null);
+                family.select(choice.id);
+              };
+              return <div key={choice.id} className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] gap-3 items-end py-3 border-t">
+                <div className="col-span-2 lg:col-span-1 flex items-center gap-3 self-center">
+                  {choice.image && <img src={getProductAsset(choice.image)} alt="" loading="lazy" className="h-12 w-10 object-contain" />}
+                  <span>{choice.label}{isParent && choice.label !== "Parent" && <small className="block text-muted-foreground">Parent</small>}</span>
+                </div>
+                <label className="text-xs">{isParent ? "Parent selling price (USD)" : "Selling price (USD)"}
+                  <input type="number" min="0" step="0.01" className={`${field} mt-1`} value={prices.price} disabled={family.savingPrice === choice.id}
+                    onChange={e => family.setPrice(choice.id, { ...prices, price: e.target.value })} />
+                </label>
+                <label className="text-xs">{isParent ? "Parent compare-at (USD)" : "Compare-at (USD)"}
+                  <input type="number" min="0" step="0.01" className={`${field} mt-1`} value={prices.compare} disabled={family.savingPrice === choice.id}
+                    onChange={e => family.setPrice(choice.id, { ...prices, compare: e.target.value })} />
+                </label>
+                <div className="col-span-2 lg:col-span-1 flex flex-wrap gap-2 text-xs">
+                  {!isParent && <button type="button" className="min-h-11 border px-2" disabled={!family.parentPrices?.price || family.savingPrice === choice.id}
+                    onClick={() => { if (family.parentPrices) family.setPrice(choice.id, { ...family.parentPrices }); }}>Use parent prices</button>}
+                  <button type="button" className="min-h-11 border px-2" disabled={Boolean(family.savingPrice) || (prices.price === choice.prices.price && prices.compare === choice.prices.compare)}
+                    onClick={() => void family.savePrices(choice, prices)}>Save prices</button>
+                  <button type="button" className="min-h-11 border px-2" disabled={saving || uploadingImages || Boolean(family.addForm)} aria-expanded={choice.id === id && family.galleryOpen}
+                    onClick={() => open(!(choice.id === id && family.galleryOpen))}>Images</button>
+                  <button type="button" className="min-h-11 border px-2" disabled={saving || uploadingImages || Boolean(family.addForm)} aria-pressed={choice.id === id}
+                    onClick={() => open(false)}>Sizes &amp; stock</button>
+                </div>
+              </div>;
+            })}
           </div>
+          {family.galleryOpen && gallery}
           {family.addForm}
         </section>}
         <form id="product-form" onSubmit={save} onInput={() => { dirty.current = true; }} className="grid lg:grid-cols-[1fr_340px] gap-6">
           <div className="space-y-6">
             <section className="bg-background border p-6 space-y-4">
               <h2 className="font-display text-2xl">Product details</h2>
-              {!family && <label className="block text-xs uppercase tracking-widest">
+              {!family?.grouped && <label className="block text-xs uppercase tracking-widest">
                 Title
                 <input
                   className={`${field} mt-2`}
@@ -369,7 +488,7 @@ function DatabaseProductEditor({ id, locale, family }: {
                 />
               </label>
               {product.product_code && <p className="text-xs text-muted-foreground">Product code <code>{product.product_code}</code></p>}
-              <div className="grid md:grid-cols-2 gap-4">
+              {!family && <div className="grid md:grid-cols-2 gap-4">
                 <label className="text-xs uppercase tracking-widest">
                   Selling price (USD)
                   <input
@@ -407,46 +526,9 @@ function DatabaseProductEditor({ id, locale, family }: {
                     }
                   />
                 </label>
-              </div>
+              </div>}
             </section>
-            <section className="bg-background border p-6">
-              <div className="mb-4">
-                <h2 className="font-display text-2xl">{family ? `${family.current.label} images` : "Media"}</h2>
-              </div>
-              <AdminMediaManager
-                entityType="product"
-                entityId={id}
-                contextName={product.name}
-                scope="website"
-                defaultRole="gallery"
-                compact
-                onUploaded={linkImage}
-                onSelect={linkImage}
-              />
-              {images.length ? (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {images.map((image) => (
-                    <div key={image.id} className="relative border aspect-square bg-section">
-                      <img
-                        src={getProductAsset(image.url)}
-                        alt={image.alt_text}
-                        className="w-full h-full object-contain"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void removeImage(image)}
-                        className="absolute right-2 top-2 bg-background border p-2"
-                        aria-label="Remove image"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No images uploaded.</p>
-              )}
-            </section>
+            {!family && gallery}
             <section className="bg-background border p-6">
               <div className="flex justify-between mb-4">
                 <div>
@@ -509,7 +591,7 @@ function DatabaseProductEditor({ id, locale, family }: {
                       <span className="md:hidden text-[10px] uppercase">Colour</span>
                       <input
                         aria-label="Colour"
-                        readOnly={Boolean(family)}
+                        readOnly={Boolean(family?.grouped && family.current.colour)}
                         className={field}
                         value={v.color}
                         onChange={(e) =>
@@ -602,7 +684,7 @@ function DatabaseProductEditor({ id, locale, family }: {
                 <input
                   className={`${field} mt-2`}
                   value={product.slug}
-                  readOnly={Boolean(family)}
+                  readOnly={Boolean(family?.grouped)}
                   onChange={(e) => setProduct({ ...product, slug: e.target.value })}
                 />
               </label>

@@ -29,3 +29,18 @@ export function matchesCatalogueSearch(terms: string[], words: string[]) {
     word.startsWith(term) || (/^\d+$/.test(term) && word.includes(term)),
   ));
 }
+
+export function groupCatalogueRows<T extends { slug: string }>(
+  rows: T[], matches: T[], parentKey: (row: T) => string,
+) {
+  const groups = new Map<string, { parent?: T; matches: T[]; members: T[] }>();
+  for (const row of rows) {
+    const key = parentKey(row);
+    const group = groups.get(key) ?? { matches: [], members: [] };
+    if (key === row.slug) group.parent = row;
+    group.members.push(row);
+    groups.set(key, group);
+  }
+  for (const row of matches) groups.get(parentKey(row))?.matches.push(row);
+  return [...groups.values()];
+}

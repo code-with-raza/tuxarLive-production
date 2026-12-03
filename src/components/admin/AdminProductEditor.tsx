@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
@@ -8,7 +8,7 @@ import { PreviewProductEditor } from "@/components/admin/PreviewCatalogueEditors
 import { getProductAsset } from "@/assets";
 import { categoryLabel } from "@/lib/catalogCategories";
 import { colourFamily } from "@/lib/product-colour-families";
-import { AdminColourFamilyMedia } from "./AdminColourFamilyMedia";
+import { AdminDraftColours, draftColourPayload, newDraftColour } from "./AdminDraftColours";
 
 type Variant = {
   id: string;
@@ -35,15 +35,113 @@ const fallbackCategories = [
 export function AdminProductEditor({ id, locale }: { id: string; locale: string }) {
   if (id.startsWith("preview--")) return <PreviewProductEditor slug={id.slice(9)} locale={locale} />;
   if (id.startsWith("slug--")) return <ProductSlugEditor slug={id.slice(6)} locale={locale} />;
-  return <DatabaseProductEditor id={id} locale={locale} />;
+  return <ProductFamilyEditor key={id} id={id} locale={locale} />;
 }
 function ProductSlugEditor({ slug, locale }: { slug: string; locale: string }) {
   const [id, setId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => { let active = true; void supabase.from("products").select("id").eq("slug", slug).maybeSingle().then(({ data, error }) => { if (!active) return; if (error) toast.error(error.message); setId(data?.id ?? null); setLoading(false); }); return () => { active = false; }; }, [slug]);
-  return loading ? <p>Loading product…</p> : id ? <DatabaseProductEditor id={id} locale={locale} /> : <p>This product is not in the database yet.</p>;
+  return loading ? <p>Loading product…</p> : id ? <ProductFamilyEditor key={id} id={id} locale={locale} /> : <p>This product is not in the database yet.</p>;
 }
-function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
+
+type FamilyRow = { id: string; slug: string; name: string; storefront_title: string | null; family_parent_slug: string | null; family_colour: string | null };
+type FamilyChoice = { id: string; label: string; colour: string; hex?: string };
+
+function ProductFamilyEditor({ id, locale }: { id: string; locale: string }) {
+  const [choices, setChoices] = useState<FamilyChoice[]>([]);
+  const [selected, setSelected] = useState(id);
+  const [parent, setParent] = useState<FamilyRow | null>(null);
+  const [savedTitle, setSavedTitle] = useState("");
+  const [title, setTitle] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [savingTitle, setSavingTitle] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [draftColours, setDraftColours] = useState(() => [newDraftColour()]);
+  const [uploading, setUploading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const select = "id,slug,name,storefront_title,family_parent_slug,family_colour,product_variants(color,color_hex)";
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true); setError("");
+    const first = await supabase.from("products").select(select).eq("id", id).abortSignal(signal ?? AbortSignal.timeout(15000)).single();
+    if (signal?.aborted) return;
+    if (first.error) { setError(first.error.message); setLoading(false); return; }
+    const current = first.data;
+    const fixed = colourFamily(current.family_parent_slug ?? current.slug);
+    const parentSlug = fixed?.parentSlug ?? current.family_parent_slug ?? current.slug;
+    const [known, added] = await Promise.all([
+      supabase.from("products").select(select).in("slug", fixed?.members.map(member => member.slug) ?? [parentSlug]),
+      supabase.from("products").select(select).eq("family_parent_slug", parentSlug).order("created_at"),
+    ]);
+    if (signal?.aborted) return;
+    const main = known.data?.find(row => row.slug === parentSlug);
+    if (known.error || added.error || !main) { setError(known.error?.message ?? added.error?.message ?? "Parent product not found."); setLoading(false); return; }
+    const familyRows = (fixed?.members ?? [{slug: main.slug, colour: main.family_colour ?? ""}]).flatMap(member => {
+      const row = known.data?.find(candidate => candidate.slug === member.slug);
+      return row ? [{ id: row.id, label: member.colour, colour: member.colour,
+        hex: row.product_variants.find(variant => variant.color === member.colour)?.color_hex }] : [];
+    });
+    const variants = [...familyRows, ...(added.data ?? []).map(row => ({ id: row.id, label: row.family_colour ?? row.name,
+      colour: row.family_colour ?? "", hex: row.product_variants.find(variant => variant.color === row.family_colour)?.color_hex }))];
+    setChoices(fixed || main.family_colour || variants.length > 1 ? variants : []);
+    setParent(main);
+    const heading = main.storefront_title ?? fixed?.name ?? main.name;
+    setSavedTitle(heading); setTitle(heading);
+    setLoading(false);
+  }, [id]);
+  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  const saveTitle = async () => {
+    if (!parent || !title.trim() || title.length > 200) { toast.error("Enter a storefront title of 1 to 200 characters."); return; }
+    setSavingTitle(true);
+    try {
+      const result = await supabase.from("products").update({ storefront_title: title.trim() }).eq("id", parent.id).select("id").single();
+      if (result.error) { toast.error(result.error.message); return; }
+      setSavedTitle(title.trim()); setTitle(title.trim()); toast.success("Storefront title saved");
+    } finally { setSavingTitle(false); }
+  };
+  const addColour = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!parent || uploading || creating) return;
+    setCreating(true);
+    try {
+      const colours = draftColourPayload(draftColours);
+      if (choices.some(choice => choice.label.toLowerCase() === colours[0].name.toLowerCase())) {
+        throw new Error("This product already has a colour with that name.");
+      }
+      const { data, error: createError } = await supabase.rpc("create_catalogue_colour_draft", {
+        details: { family_parent_slug: parent.slug }, colours,
+      });
+      if (createError || typeof data !== "string") throw new Error(createError?.message ?? "The colour could not be created.");
+      setAdding(false);
+      setDraftColours([newDraftColour()]);
+      setSelected(data);
+      await load();
+      toast.success("Colour saved as a draft. Set it to Active when ready.");
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "The colour could not be created.");
+    } finally { setCreating(false); }
+  };
+  if (loading) return <p role="status" className="container-luxe py-12">Loading product…</p>;
+  if (error) return <div role="alert" className="container-luxe py-12">{error} <button className="underline" onClick={() => void load()}>Retry</button></div>;
+  const current = choices.find(choice => choice.id === selected);
+  return <DatabaseProductEditor key={selected} id={selected} locale={locale}
+    family={current ? {
+      choices, current, select: setSelected, title, setTitle, savedTitle, saveTitle, savingTitle,
+      onAdd: () => setAdding(true),
+      addForm: adding && <form onSubmit={addColour} className="space-y-3">
+        <AdminDraftColours colours={draftColours} setColours={setDraftColours} single onMediaBusy={(_key, busy) => setUploading(busy)} />
+        <div className="flex flex-wrap gap-2">
+          <button disabled={uploading || creating} className="border min-h-11 px-4 text-sm bg-foreground text-background">Save colour draft</button>
+          <button type="button" disabled={creating} className="border min-h-11 px-4 text-sm" onClick={() => setAdding(false)}>Cancel</button>
+        </div>
+      </form>,
+    } : undefined} />;
+}
+
+function DatabaseProductEditor({ id, locale, family }: {
+  id: string; locale: string;
+  family?: { choices: FamilyChoice[]; current: FamilyChoice; select: (id: string) => void; title: string; setTitle: (name: string) => void; savedTitle: string; saveTitle: () => Promise<void>; savingTitle: boolean; onAdd: () => void; addForm: ReactNode };
+}) {
   const [product, setProduct] = useState<any>(null);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [images, setImages] = useState<Media[]>([]);
@@ -51,6 +149,9 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
   const [categories, setCategories] = useState<string[]>(fallbackCategories);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const dirty = useRef(false);
+  const savedProduct = useRef<Record<string, unknown>>({});
+  const savedVariants = useRef(new Map<string, Variant>());
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
@@ -65,9 +166,11 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
     else {
       const { product_collections: memberships, ...record } = result.data;
       setProduct(record);
+      savedProduct.current = record;
       setStyleCategories([...new Set<string>((memberships ?? []).map((item: { collection_slug: string }) => item.collection_slug.replace(/^women-/, "")))]
         .filter(slug => !["best-sellers", "featured-pieces", "new-in", "all", "leather-jackets"].includes(slug)));
       setVariants(result.data.product_variants ?? []);
+      savedVariants.current = new Map((result.data.product_variants ?? []).map((item: Variant) => [item.id, item]));
       setImages(
         (result.data.product_images ?? []).sort((a: Media, b: Media) => a.position - b.position),
       );
@@ -92,80 +195,76 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const { product_variants: _, product_images: __, product_code: ___, ...values } = product;
-    const result = await supabase
-      .from("products")
-      .update({ ...values, updated_at: new Date().toISOString() })
-      .eq("id", id);
-    if (result.error) {
-      toast.error(result.error.message);
-      setSaving(false);
-      return;
-    }
-    for (const variant of variants) {
-      const variantResult = await supabase
-        .from("product_variants")
-        .update({
-          sku: variant.sku,
-          size: variant.size,
-          color: variant.color,
-          color_hex: variant.color_hex,
-          stock: Number(variant.stock),
-          active: variant.active,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", variant.id);
-      if (variantResult.error) {
-        toast.error(variantResult.error.message);
-        setSaving(false);
-        return;
+    try {
+      for (const variant of variants) {
+        if (!(await persistVariant(variant))) return;
       }
+      const editable = ["name", "description", "tagline", "price_usd_cents", "compare_price_usd_cents",
+        "status", "category", "slug", "material", "weight", "seo_title", "seo_description"];
+      const values = Object.fromEntries(editable.filter(key => product[key] !== savedProduct.current[key]).map(key => [key, product[key]]));
+      if (Object.keys(values).length) {
+        const result = await supabase.from("products")
+          .update({ ...values, updated_at: new Date().toISOString() }).eq("id", id).select("id").single();
+        if (result.error) { toast.error(result.error.message); return; }
+        savedProduct.current = { ...savedProduct.current, ...values };
+      }
+      toast.success("Product and inventory saved");
+      dirty.current = false;
+    } finally {
+      setSaving(false);
     }
-    toast.success("Product and inventory saved");
-    setSaving(false);
   };
-  const saveVariant = async (v: Variant) => {
-    const result = await supabase
-      .from("product_variants")
-      .update({
-        sku: v.sku,
-        size: v.size,
-        color: v.color,
-        color_hex: v.color_hex,
-        stock: Number(v.stock),
-        active: v.active,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", v.id);
-    if (result.error) toast.error(result.error.message);
-    else toast.success("Variant saved");
+  const persistVariant = async (v: Variant) => {
+    if (!v.size.trim() || !v.sku.trim() || !v.color.trim() || !Number.isSafeInteger(v.stock) || v.stock < 0) {
+      toast.error("Enter a size, SKU, colour and a non-negative whole stock quantity.");
+      return false;
+    }
+    const previous = savedVariants.current.get(v.id);
+    const { id: _id, ...fields } = v;
+    const keys = ["sku", "size", "color", "color_hex", "stock", "active"] as const;
+    const patch = Object.fromEntries(keys.filter(key => !previous || previous[key] !== fields[key]).map(key => [key, fields[key]]));
+    if (!Object.keys(patch).length) return true;
+    let result;
+    if (!previous) {
+      result = await supabase.from("product_variants").insert({ ...patch, product_id: id }).select("*").single();
+    } else {
+      let update = supabase.from("product_variants").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", v.id).eq("product_id", id);
+      if ("stock" in patch) update = update.eq("stock", previous.stock);
+      result = await update.select("*").maybeSingle();
+    }
+    if (result.error || !result.data) {
+      toast.error(result.error?.message ?? "Stock changed since this page loaded. Reload and review the current quantity before saving.");
+      return false;
+    }
+    savedVariants.current.set(result.data.id, result.data);
+    setVariants(rows => rows.map(row => row.id === v.id ? result.data as Variant : row));
+    return true;
   };
+  const saveVariant = async (v: Variant) => { if (await persistVariant(v)) toast.success("Variant saved"); };
   const toggleVariant = async (v: Variant) => {
     const active = !v.active;
+    if (v.id.startsWith("new-")) { setVariants(rows => rows.map(row => row.id === v.id ? { ...row, active } : row)); return; }
     const result = await supabase
       .from("product_variants")
       .update({ active, updated_at: new Date().toISOString() })
       .eq("id", v.id);
     if (result.error) toast.error(result.error.message);
-    else setVariants((rows) => rows.map((row) => (row.id === v.id ? { ...row, active } : row)));
+    else {
+      const previous = savedVariants.current.get(v.id);
+      if (previous) savedVariants.current.set(v.id, { ...previous, active });
+      setVariants((rows) => rows.map((row) => (row.id === v.id ? { ...row, active } : row)));
+    }
   };
-  const addVariant = async () => {
-    const result = await supabase
-      .from("product_variants")
-      .insert({
-        product_id: id,
-        sku: `${product.slug}-NEW-${Date.now()}`,
-        size: "M",
-        color: "Black",
-        color_hex: "#111111",
-        stock: 0,
-      })
-      .select()
-      .single();
-    if (result.error) toast.error(result.error.message);
-    else setVariants((v) => [...v, result.data as Variant]);
+  const addVariant = () => {
+    dirty.current = true;
+    setVariants(rows => [...rows, {
+      id: `new-${crypto.randomUUID()}`, sku: `TX-${crypto.randomUUID().toUpperCase()}`, size: "",
+      color: family?.current.colour || rows[0]?.color || "Black", color_hex: rows[0]?.color_hex ?? "#111111",
+      stock: 0, active: true,
+    }]);
   };
   const removeVariant = async (v: Variant) => {
+    if (v.id.startsWith("new-")) { setVariants(rows => rows.filter(row => row.id !== v.id)); return; }
     const result = await supabase.from("product_variants").delete().eq("id", v.id);
     if (result.error) toast.error(result.error.message);
     else setVariants((rows) => rows.filter((x) => x.id !== v.id));
@@ -174,6 +273,15 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
     const result = await supabase.from("product_images").delete().eq("id", media.id);
     if (result.error) toast.error(result.error.message);
     else setImages((rows) => rows.filter((x) => x.id !== media.id));
+  };
+  const linkImage = async (asset: { id: string; secure_url: string; alt_text: string }) => {
+    if (images.some(image => image.url === asset.secure_url)) return;
+    const result = await supabase.from("product_images").insert({
+      product_id: id, url: asset.secure_url, alt_text: asset.alt_text,
+      position: Math.max(-1, ...images.map(image => image.position)) + 1, media_asset_id: asset.id,
+    }).select("id,url,alt_text,position").single();
+    if (result.error) toast.error(result.error.message);
+    else { setImages(rows => [...rows, result.data]); toast.success("Colour image saved"); }
   };
   if (loading)
     return (
@@ -198,7 +306,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
         <div className="flex justify-between items-end mb-8">
           <div>
             <p className="eyebrow">Product editor</p>
-            <h1 className="font-display text-4xl">{product.name}</h1>
+            <h1 className="font-display text-4xl">{family?.savedTitle ?? product.name}</h1>
           </div>
           <button
             form="product-form"
@@ -209,18 +317,43 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
-        <form id="product-form" onSubmit={save} className="grid lg:grid-cols-[1fr_340px] gap-6">
+        {family && <section className="mb-6 bg-background border p-6 space-y-4">
+          <div className="flex flex-wrap gap-3 items-end">
+            <label className="grow min-w-48 text-xs uppercase tracking-widest">Storefront title (English)
+              <input className={`${field} mt-2`} value={family.title} maxLength={200} onChange={event => family.setTitle(event.target.value)} />
+            </label>
+            <button type="button" disabled={family.savingTitle || !family.title.trim() || family.title.trim() === family.savedTitle} className="h-11 border px-4 text-sm" onClick={() => void family.saveTitle()}>Save title</button>
+          </div>
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <h2 className="font-display text-2xl">Colours and inventory</h2>
+            {!family.addForm && <button type="button" disabled={saving} className="border min-h-11 px-4 text-sm" onClick={() => {
+              if (!dirty.current || window.confirm("Add a colour and discard this colour’s unsaved edits when the draft is saved?")) family.onAdd();
+            }}>+ Add colour</button>}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Product colours">
+            {family.choices.map(choice => <button key={choice.id} type="button" disabled={saving} aria-pressed={choice.id === id}
+              className={`border min-h-11 px-4 text-sm inline-flex items-center gap-2 ${choice.id === id ? "bg-foreground text-background" : ""}`}
+              onClick={() => {
+                if (choice.id !== id && (!dirty.current || window.confirm("Switch colour and discard unsaved edits?"))) family.select(choice.id);
+              }}>
+              {choice.hex && /^#[0-9a-f]{6}$/i.test(choice.hex) && <span aria-hidden="true" className="size-3 rounded-full border border-current" style={{ backgroundColor: choice.hex }} />}
+              {choice.label}
+            </button>)}
+          </div>
+          {family.addForm}
+        </section>}
+        <form id="product-form" onSubmit={save} onInput={() => { dirty.current = true; }} className="grid lg:grid-cols-[1fr_340px] gap-6">
           <div className="space-y-6">
             <section className="bg-background border p-6 space-y-4">
               <h2 className="font-display text-2xl">Product details</h2>
-              <label className="block text-xs uppercase tracking-widest">
+              {!family && <label className="block text-xs uppercase tracking-widest">
                 Title
                 <input
                   className={`${field} mt-2`}
                   value={product.name}
                   onChange={(e) => setProduct({ ...product, name: e.target.value })}
                 />
-              </label>
+              </label>}
               <RichTextEditor
                 label="Product description"
                 value={product.description}
@@ -276,10 +409,9 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                 </label>
               </div>
             </section>
-            {colourFamily(product.slug) && <AdminColourFamilyMedia key={product.slug} slug={product.slug} locale={locale}/>}
-            {!colourFamily(product.slug) && <section className="bg-background border p-6">
+            <section className="bg-background border p-6">
               <div className="mb-4">
-                <h2 className="font-display text-2xl">Media</h2>
+                <h2 className="font-display text-2xl">{family ? `${family.current.label} images` : "Media"}</h2>
               </div>
               <AdminMediaManager
                 entityType="product"
@@ -288,17 +420,8 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                 scope="website"
                 defaultRole="gallery"
                 compact
-                onUploaded={async (asset) => {
-                  const { error } = await supabase.from("product_images").insert({
-                    product_id: id,
-                    url: asset.secure_url,
-                    alt_text: asset.alt_text,
-                    position: images.length,
-                    media_asset_id: asset.id,
-                  });
-                  if (error) toast.error(error.message);
-                  else await load();
-                }}
+                onUploaded={linkImage}
+                onSelect={linkImage}
               />
               {images.length ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -323,7 +446,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
               ) : (
                 <p className="text-sm text-muted-foreground">No images uploaded.</p>
               )}
-            </section>}
+            </section>
             <section className="bg-background border p-6">
               <div className="flex justify-between mb-4">
                 <div>
@@ -334,7 +457,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => void addVariant()}
+                  onClick={addVariant}
                   className="border px-3 inline-flex items-center gap-2 text-xs"
                 >
                   <Plus className="h-4 w-4" />
@@ -386,6 +509,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                       <span className="md:hidden text-[10px] uppercase">Colour</span>
                       <input
                         aria-label="Colour"
+                        readOnly={Boolean(family)}
                         className={field}
                         value={v.color}
                         onChange={(e) =>
@@ -443,6 +567,8 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
           <aside className="space-y-6">
             <section className="bg-background border p-6 space-y-4">
               <h2 className="font-display text-2xl">Publishing</h2>
+              {product.family_colour && !product.family_parent_slug && product.status === "draft" &&
+                <p className="text-sm text-muted-foreground">Publishing this parent also publishes its draft colours.</p>}
               <select
                 className={field}
                 value={product.status}
@@ -476,6 +602,7 @@ function DatabaseProductEditor({ id, locale }: { id: string; locale: string }) {
                 <input
                   className={`${field} mt-2`}
                   value={product.slug}
+                  readOnly={Boolean(family)}
                   onChange={(e) => setProduct({ ...product, slug: e.target.value })}
                 />
               </label>

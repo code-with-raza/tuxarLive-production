@@ -54,7 +54,7 @@ function tuxar_published_article(string $locale, string $slug, array $routes): i
 }
 
 function tuxar_published_product(string $slug, array $routes): int {
-    $rows = tuxar_public_rows('products', ['select'=>'slug', 'slug'=>'eq.'.$slug, 'status'=>'eq.active', 'limit'=>'1'], $routes);
+    $rows = tuxar_public_rows('products', ['select'=>'slug', 'slug'=>'eq.'.$slug, 'status'=>'eq.active', 'family_parent_slug'=>'is.null', 'limit'=>'1'], $routes);
     return $rows === null ? 503 : ($rows ? 200 : 404);
 }
 

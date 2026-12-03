@@ -39,7 +39,7 @@ function SalesPage() {
   const [loading,setLoading]=useState(true);
 
   useEffect(()=>{void supabase.from("products").select("*,product_images(url,position),product_variants(size,color,color_hex,stock,active)").eq("status","active").not("compare_price_usd_cents","is",null).then(({data})=>{
-    const mapped=(data??[]).filter((row:any)=>row.compare_price_usd_cents>row.price_usd_cents).map((row:any)=>{
+    const mapped=(data??[]).filter((row:any)=>!row.family_parent_slug && row.compare_price_usd_cents>row.price_usd_cents).map((row:any)=>{
       const source=PRODUCTS.find(product=>product.slug===row.slug);
       const images=(row.product_images??[]).sort((a:any,b:any)=>a.position-b.position).map((image:any)=>image.url);
       const activeVariants=(row.product_variants??[]).filter((variant:any)=>variant.active);

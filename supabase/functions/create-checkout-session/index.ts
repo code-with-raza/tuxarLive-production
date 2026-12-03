@@ -78,11 +78,16 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
         throw new Error("Cart contains an invalid product or quantity");
       }
-      const query = new URLSearchParams({ slug: `eq.${String(item.slug || "")}`, status: "eq.active", select: "name,price_usd_cents,product_variants!inner(sku,size,color,stock,active)" });
+      const query = new URLSearchParams({ slug: `eq.${String(item.slug || "")}`, status: "eq.active", select: "name,price_usd_cents,family_parent_slug,product_variants!inner(sku,size,color,stock,active)" });
       query.set("product_variants.size", `eq.${text(item.size, 30)}`); query.set("product_variants.color", `eq.${text(item.color, 50)}`); query.set("product_variants.active", "eq.true");
       const response = await fetch(`${supabaseUrl}/rest/v1/products?${query}`, { headers: databaseHeaders });
       const rows = await response.json(); const row = rows?.[0]; const variant = row?.product_variants?.[0];
       if (!response.ok || !row || !variant || variant.stock < quantity) throw new Error(`${item.size || "Selected"} ${item.color || "variant"} is no longer available`);
+      if (row.family_parent_slug) {
+        const parentQuery = new URLSearchParams({ slug: `eq.${row.family_parent_slug}`, status: "eq.active", select: "slug" });
+        const parent = await fetch(`${supabaseUrl}/rest/v1/products?${parentQuery}`, { headers: databaseHeaders });
+        if (!parent.ok || !(await parent.json())?.length) throw new Error("This product is no longer available");
+      }
       // The admin's current catalogue price is authoritative; legacy SKU prices can predate edits.
       const usdUnitAmount = row.price_usd_cents;
       if (!Number.isSafeInteger(usdUnitAmount) || usdUnitAmount < 0) throw new Error("Product pricing could not be checked");

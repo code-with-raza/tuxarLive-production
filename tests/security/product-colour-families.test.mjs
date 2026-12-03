@@ -12,6 +12,18 @@ function module(file,require=()=>{throw Error('Unexpected import')}) {
 const inventory=module('src/lib/product-inventory.ts');
 const api=module('src/lib/product-colour-families.ts',id=>id.endsWith('.json')?{default:families}:inventory);
 const family=families[0];
+test('a database-created family displays its saved title and keeps each colour price and gallery',()=>{
+ const make=(slug,colour,price,extra={})=>({slug,name:slug,colourLabel:colour,colors:[{name:colour,hex:'#111111'}],sizes:['M'],
+  image:slug+'.webp',gallery:[slug+'.webp'],priceGBP:price,priceUSD:price*2,...extra});
+ const parent=make('new-jacket','Black',80,{storefrontTitle:'New Jacket'});
+ const navy=make('new-jacket-colour-2','Navy',90,{colourParentSlug:parent.slug});
+ const [group]=api.groupColourProducts([parent,navy]);
+ assert.equal(group.name,'New Jacket');
+ assert.equal(group.colourOptions.length,2);
+ assert.equal(api.colourProduct(group,'Navy').priceUSD,180);
+ assert.equal(api.colourProduct(group,'Navy').image,'new-jacket-colour-2.webp');
+ assert.equal(api.groupColourProducts([navy]).length,0);
+});
 test('all configured families use existing same-design records with unique colours and complete titles',()=>{
  const accessories=module('src/data/products/accessories.ts',()=>({getProductAsset:url=>url})).ACCESSORY_PRODUCTS;
  const catalogue=[...['approved-catalogue','approved-womens-catalogue'].flatMap(file=>JSON.parse(fs.readFileSync(`src/data/products/${file}.json`,'utf8')).products),...accessories];

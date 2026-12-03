@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { PRODUCTS as STOREFRONT_PRODUCTS } from "@/data/products";
 import { getLocalCatalogueProduct, LOCAL_JACKET_PRODUCTS } from "@/lib/local-catalogue";
-import { AdminMediaManager } from "@/components/admin/AdminMediaManager";
+import { AdminDraftColours, draftColourPayload, newDraftColour } from "@/components/admin/AdminDraftColours";
 import { categoryLabel, categoryIncludes } from "@/lib/catalogCategories";
 import { formatOrderAmount } from "@/lib/order-money";
 import { legacyCatalogueCents } from "@/lib/catalogue-money";
@@ -35,6 +35,8 @@ type ProductRow = {
   price_pence: number;
   price_usd_cents?: number;
   product_code?: string;
+  storefront_title?: string | null;
+  family_parent_slug?: string | null;
   product_images?: { url: string; position: number }[];
   status: string;
   product_variants: { stock: number }[];
@@ -54,19 +56,12 @@ const initial = {
   name: "",
   slug: "",
   category: "leather-jackets",
-  price: "",
   tagline: "",
   description: "",
   material: "",
   weight: "",
   seoTitle: "",
   seoDescription: "",
-  sku: "",
-  size: "M",
-  color: "Black",
-  colorHex: "#111111",
-  stock: "0",
-  status: "draft",
 };
 
 export function AdminCatalog() {
@@ -77,7 +72,8 @@ export function AdminCatalog() {
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftColours, setDraftColours] = useState(() => [newDraftColour()]);
+  const [uploadingColours, setUploadingColours] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const [statusView, setStatusView] = useState(savedFilters.get("status") || "all");
   const [search, setSearch] = useState(savedFilters.get("q") || "");
@@ -102,7 +98,7 @@ export function AdminCatalog() {
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
       let query = supabase.from("products")
-        .select("id,slug,name,category,price_pence,price_usd_cents,product_code,status,product_images(url,position),product_variants(stock),product_collections(collection_slug)")
+        .select("id,slug,name,category,price_pence,price_usd_cents,product_code,storefront_title,family_parent_slug,status,product_images(url,position),product_variants(stock),product_collections(collection_slug)")
         .order("created_at", { ascending: false }).order("id")
         .range(offset, offset + pageSize - 1);
       if (statusView !== "all") query = query.eq("status", statusView);
@@ -133,51 +129,20 @@ export function AdminCatalog() {
     setForm((current) => ({ ...current, [key]: value }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy || uploadingColours.length) return;
     setBusy(true);
     try {
-      const values = {
-        slug: form.slug,
-        name: form.name,
-        category: form.category,
-        price_usd_cents: Math.round(Number(form.price) * 100),
-        tagline: form.tagline,
-        description: form.description,
-        material: form.material,
-        weight: form.weight,
-        seo_title: form.seoTitle,
-        seo_description: form.seoDescription,
-        status: form.status,
+      const details = {
+        slug: form.slug, name: form.name, category: form.category,
+        tagline: form.tagline, description: form.description, material: form.material,
+        seo_title: form.seoTitle, seo_description: form.seoDescription,
       };
-      const request = editingId
-        ? supabase
-            .from("products")
-            .update({ ...values, updated_at: new Date().toISOString() })
-            .eq("id", editingId)
-        : supabase.from("products").insert(values);
-      const { data: product, error } = await request.select("id").single();
-      if (error) throw error;
-      if (!editingId) {
-        const variant = await supabase.from("product_variants").insert({
-          product_id: product.id,
-          sku: form.sku,
-          size: form.size,
-          color: form.color,
-          color_hex: form.colorHex,
-          stock: Number(form.stock),
-        });
-        if (variant.error) throw variant.error;
-      }
-      if (!editingId) {
-        toast.success("Product created. You can now add images by upload or URL.");
-        setEditingId(product.id);
-        await load();
-        return;
-      }
-      toast.success("Product updated");
-      setForm(initial);
-      setEditingId(null);
-      setShowForm(false);
-      await load();
+      const { data: id, error } = await supabase.rpc("create_catalogue_colour_draft", {
+        details, colours: draftColourPayload(draftColours),
+      });
+      if (error || typeof id !== "string") throw new Error(error?.message ?? "The draft could not be created.");
+      toast.success("Draft saved with its colours, sizes and images.");
+      window.location.assign(window.location.pathname.replace(/\/$/, "") + "/products/" + id);
     } catch (reason) {
       toast.error(reason instanceof Error ? reason.message : "Product creation failed");
     } finally {
@@ -296,14 +261,16 @@ export function AdminCatalog() {
     }
   };
   const field = "h-11 w-full border bg-background px-3 text-sm";
+  const familyTitles = useMemo(() => new Map(products.map(product => [product.slug, product.storefront_title])), [products]);
   const searchWords = useMemo(() => new Map(products.map(product => {
     const family = colourFamily(product.slug);
     const source = storefrontBySlug.get(product.slug) ?? product;
     const titles = family ? Object.values(family.names) :
       SUPPORTED_LOCALES.map(locale => getLocalizedProductName(source, locale));
-    const text = [product.name, ...titles, product.slug, product.product_code, product.category, product.status].join(" ");
+    const sharedTitle = familyTitles.get(family?.parentSlug ?? product.family_parent_slug ?? product.slug);
+    const text = [product.name, sharedTitle, ...titles, product.slug, product.product_code, product.category, product.status].join(" ");
     return [product.id, normaliseCatalogueSearch(text).split(" ")] as const;
-  })), [products]);
+  })), [products, familyTitles]);
   const terms = normaliseCatalogueSearch(search).split(" ").filter(Boolean);
   const visibleProducts = products.filter((product) => {
     const stock = product.product_variants.reduce((total, variant) => total + variant.stock, 0);
@@ -372,12 +339,12 @@ export function AdminCatalog() {
       {showForm && (
         <form onSubmit={submit} className="border bg-surface p-6 mb-8 grid md:grid-cols-2 gap-4">
           <div className="md:col-span-2 flex justify-between">
-            <strong>{editingId ? "Edit product" : "New product"}</strong>
+            <strong>New product</strong>
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
-                setEditingId(null);
+                setDraftColours([newDraftColour()]);
                 setForm(initial);
               }}
               className="text-xs uppercase tracking-widest"
@@ -418,16 +385,6 @@ export function AdminCatalog() {
             ))}
           </select>
           <input
-            required
-            min="0"
-            step="0.01"
-            type="number"
-            className={field}
-            placeholder="Price (USD)"
-            value={form.price}
-            onChange={(e) => set("price", e.target.value)}
-          />
-          <input
             className={field}
             placeholder="Tagline"
             value={form.tagline}
@@ -446,42 +403,8 @@ export function AdminCatalog() {
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
           />
-          {!editingId && (
-            <>
-              <input
-                required
-                className={field}
-                placeholder="SKU"
-                value={form.sku}
-                onChange={(e) => set("sku", e.target.value.toUpperCase())}
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  required
-                  className={field}
-                  placeholder="Size"
-                  value={form.size}
-                  onChange={(e) => set("size", e.target.value)}
-                />
-                <input
-                  required
-                  className={field}
-                  placeholder="Colour"
-                  value={form.color}
-                  onChange={(e) => set("color", e.target.value)}
-                />
-                <input
-                  required
-                  min="0"
-                  type="number"
-                  className={field}
-                  placeholder="Stock"
-                  value={form.stock}
-                  onChange={(e) => set("stock", e.target.value)}
-                />
-              </div>
-            </>
-          )}
+          <AdminDraftColours colours={draftColours} setColours={setDraftColours} onMediaBusy={(key, uploading) =>
+            setUploadingColours(current => uploading ? [...new Set([...current, key])] : current.filter(item => item !== key))} />
           <input
             className={field}
             placeholder="SEO title"
@@ -495,55 +418,13 @@ export function AdminCatalog() {
             value={form.seoDescription}
             onChange={(e) => set("seoDescription", e.target.value)}
           />
-          {editingId ? (
-            <div className="md:col-span-2 border p-4">
-              <p className="mb-3 text-xs uppercase tracking-widest">Product images</p>
-              <AdminMediaManager
-                entityType="product"
-                entityId={editingId}
-                contextName={form.name}
-                scope="website"
-                defaultRole="gallery"
-                onUploaded={async (asset) => {
-                  const { count } = await supabase
-                    .from("product_images")
-                    .select("id", { count: "exact", head: true })
-                    .eq("product_id", editingId);
-                  const { error } = await supabase.from("product_images").insert({
-                    product_id: editingId,
-                    url: asset.secure_url,
-                    alt_text: asset.alt_text,
-                    position: count ?? 0,
-                    media_asset_id: asset.id,
-                  });
-                  if (error) toast.error(error.message);
-                }}
-              />
-            </div>
-          ) : (
-            <p className="md:col-span-2 border bg-section p-4 text-sm text-muted-foreground">
-              Save the product first. The upload and image URL options will then appear here.
-            </p>
-          )}
-          <select
-            className={field}
-            value={form.status}
-            onChange={(e) => set("status", e.target.value)}
-          >
-            <option value="draft">Draft</option>
-            <option value="active">Active</option>
-          </select>
           <button
-            disabled={busy}
+            disabled={busy || uploadingColours.length > 0}
             className="h-12 bg-foreground text-background uppercase tracking-widest text-xs md:col-span-2"
           >
             {busy ? (
               <Loader2 className="animate-spin mx-auto" />
-            ) : editingId ? (
-              "Save changes"
-            ) : (
-              "Save product"
-            )}
+            ) : uploadingColours.length ? "Uploading images…" : "Save draft"}
           </button>
         </form>
       )}
@@ -623,7 +504,8 @@ export function AdminCatalog() {
           <tbody>
             {visibleProducts.map((p) => {
               const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? PRODUCTS.find(source => source.slug === p.slug)?.image;
-              const storefrontTitle = colourFamily(p.slug)?.name;
+              const family = colourFamily(p.slug);
+              const storefrontTitle = familyTitles.get(family?.parentSlug ?? p.family_parent_slug ?? p.slug) ?? family?.name;
               return (
               <tr key={p.id} className="border-t">
                 <td className="p-4">

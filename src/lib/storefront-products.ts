@@ -2,7 +2,40 @@ import { PRODUCTS, type Product } from "@/data/products";
 import { publicSupabase as supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { groupColourProducts } from "./product-colour-families";
 
-export type StorefrontPrice = { slug: string; status: string; price_pence: number; compare_price_pence: number | null; price_usd_cents?: number; compare_price_usd_cents?: number | null; product_images?: { url: string; position: number }[] };
+export type StorefrontPrice = {
+  slug: string; status: string; price_pence: number; compare_price_pence: number | null;
+  price_usd_cents?: number; compare_price_usd_cents?: number | null;
+  storefront_title?: string | null; family_parent_slug?: string | null; family_colour?: string | null;
+  product_images?: { url: string; position: number }[];
+};
+type ManagedProduct = StorefrontPrice & {
+  name: string; description: string; tagline: string; category: Product["category"]; material: string; weight: string;
+  seo_title: string; seo_description: string;
+  product_collections?: { collection_slug: string }[];
+  product_variants?: { color: string; color_hex: string; size: string; active: boolean; stock: number }[];
+};
+
+function galleryUrls(row: StorefrontPrice) {
+  return [...(row.product_images ?? [])]
+    .filter(image => /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\//i.test(image.url))
+    .sort((a, b) => a.position - b.position).map(image => image.url);
+}
+
+function fromManagedProduct(row: ManagedProduct): Product {
+  // Keep the colour selectable when its last size is disabled.
+  const variants = row.product_variants ?? [];
+  const gallery = galleryUrls(row);
+  return {
+    slug: row.slug, name: row.name, description: row.description, tagline: row.tagline,
+    category: row.category, material: row.material, weight: row.weight,
+    seoTitle: row.seo_title || undefined, seoDescription: row.seo_description || undefined,
+    collections: row.product_collections?.map(item => item.collection_slug),
+    priceGBP: row.price_pence / 100, currency: "GBP", gallery, image: gallery[0] ?? "",
+    colors: row.family_colour ? [{ name: row.family_colour, hex: variants.find(item => item.color === row.family_colour)?.color_hex ?? "#111111" }] : [],
+    sizes: [...new Set(variants.map(item => item.size))], inStock: variants.some(item => item.active && item.stock > 0),
+    rating: 0, reviewCount: 0, specs: [],
+  };
+}
 
 /** The database owns publication, prices and uploaded galleries; retain source fallbacks. */
 export function applyStorefrontPrices(products: Product[], rows: StorefrontPrice[]): Product[] {
@@ -10,10 +43,10 @@ export function applyStorefrontPrices(products: Product[], rows: StorefrontPrice
   return products.flatMap(product => {
     const row = active.get(product.slug);
     if (!row || !Number.isInteger(row.price_pence) || row.price_pence < 0) return [];
-    const gallery = [...(row.product_images ?? [])]
-      .filter(image => /^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\//i.test(image.url))
-      .sort((a,b) => a.position-b.position).map(image => image.url);
+    const gallery = galleryUrls(row);
     return [{ ...product, priceGBP: row.price_pence / 100,
+      storefrontTitle: row.storefront_title ?? undefined,
+      colourParentSlug: row.family_parent_slug ?? undefined, colourLabel: row.family_colour ?? undefined,
       priceUSD: row.price_usd_cents === undefined ? undefined : row.price_usd_cents / 100,
       comparePriceUSD: row.compare_price_usd_cents == null ? undefined : row.compare_price_usd_cents / 100,
       ...(gallery.length ? { image: gallery[0], gallery: [...new Set(gallery)] } : {}),
@@ -38,13 +71,23 @@ export function getStorefrontProducts(): Promise<Product[]> {
     // Page explicitly so PostgREST's row limit cannot silently hide the end of the catalogue.
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await supabase.from("products")
-        .select("slug,status,price_pence,compare_price_pence,price_usd_cents,compare_price_usd_cents,product_images(url,position)").eq("status", "active")
+        .select("slug,status,price_pence,compare_price_pence,price_usd_cents,compare_price_usd_cents,storefront_title,family_parent_slug,family_colour,product_images(url,position)").eq("status", "active")
         .order("slug").range(offset, offset + 499).abortSignal(AbortSignal.timeout(15000));
       if (error) throw new Error("The catalogue could not be loaded. Please try again.");
       rows.push(...(data ?? []));
       if ((data?.length ?? 0) < 500) break;
     }
-    const products = applyStorefrontPrices(PRODUCTS, rows);
+    const bundled = new Set(PRODUCTS.map(product => product.slug));
+    const managed: Product[] = [];
+    const slugs = rows.filter(row => row.family_colour && !bundled.has(row.slug)).map(row => row.slug);
+    for (let offset = 0; offset < slugs.length; offset += 100) {
+      const { data, error } = await supabase.from("products")
+        .select("slug,name,description,tagline,category,material,weight,seo_title,seo_description,price_pence,family_colour,product_images(url,position),product_variants(color,color_hex,size,active,stock),product_collections(collection_slug)")
+        .in("slug", slugs.slice(offset, offset + 100)).eq("status", "active").abortSignal(AbortSignal.timeout(15000));
+      if (error) throw new Error("The catalogue could not be loaded. Please try again.");
+      managed.push(...(data as ManagedProduct[]).map(fromManagedProduct));
+    }
+    const products = applyStorefrontPrices([...PRODUCTS, ...managed], rows);
     // Unpublished local fixtures remain development-only and cannot override database products.
     const previews = import.meta.env.DEV ? PRODUCTS.filter(p => "cataloguePreview" in p && p.cataloguePreview === true) : [];
     const result = groupColourProducts([...products, ...previews.filter(p => !rows.some(row => row.slug === p.slug))]);

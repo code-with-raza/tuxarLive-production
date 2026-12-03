@@ -24,6 +24,8 @@ type Props = {
   defaultRole?: string;
   onUploaded?: (asset: Media) => void;
   onSelect?: (asset: Media) => void;
+  onArchive?: (id: string) => void;
+  onBusyChange?: (busy: boolean) => void;
   compact?: boolean;
 };
 export function AdminMediaManager({
@@ -35,6 +37,8 @@ export function AdminMediaManager({
   defaultRole = "gallery",
   onUploaded,
   onSelect,
+  onArchive,
+  onBusyChange,
   compact,
 }: Props) {
   const [items, setItems] = useState<Media[]>([]),
@@ -68,6 +72,7 @@ export function AdminMediaManager({
   }, [load]);
   const upload = async (file: File | string) => {
     setBusy(true);
+    onBusyChange?.(true);
     try {
       if (typeof file === "string" && !/^https:\/\//i.test(file))
         throw new Error("Enter a secure HTTPS image URL");
@@ -132,6 +137,7 @@ export function AdminMediaManager({
       toast.error(e instanceof Error ? e.message : "Image upload failed");
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   };
   const fileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -146,10 +152,12 @@ export function AdminMediaManager({
     void upload(file);
   };
   const archive = async (id: string) => {
-    await supabase
+    const { error } = await supabase
       .from("media_assets")
       .update({ status: "archived", updated_at: new Date().toISOString() })
       .eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    onArchive?.(id);
     await load();
   };
   return (

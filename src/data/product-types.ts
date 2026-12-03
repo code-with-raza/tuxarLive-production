@@ -22,6 +22,9 @@ export type Category =
   | "flight_jacket";
 
 export interface Product {
+  storefrontTitle?: string;
+  colourParentSlug?: string;
+  colourLabel?: string;
   colourOptions?: { slug: string; colour: string; hex: string; image: string; gallery: string[]; sizes: string[]; priceGBP: number; comparePriceGBP?: number; priceUSD?: number; comparePriceUSD?: number; name: string; tagline: string; description: string; specs: { label: string; value: string }[] }[];
   audience?: "men" | "women" | "both";
   seoTitle?: string;

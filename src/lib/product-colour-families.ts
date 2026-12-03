@@ -21,11 +21,22 @@ export function colourChoiceLabel(value: string, choices: { name: string }[]): s
 /** A public parent retains the original purchasable records: no stock or order migration. */
 export function groupColourProducts(products: Product[]): Product[] {
   const bySlug = new Map(products.map(product => [product.slug, product]));
+  const children = new Map<string, Product[]>();
+  for (const product of products) {
+    if (!product.colourParentSlug) continue;
+    const siblings = children.get(product.colourParentSlug) ?? [];
+    siblings.push(product);
+    children.set(product.colourParentSlug, siblings);
+  }
   return products.flatMap(product => {
+    if (product.colourParentSlug) return [];
     const family = colourFamily(product.slug);
-    if (!family) return [product];
-    if (product.slug !== family.parentSlug) return [];
-    const orderedMembers = [...family.members].sort((a, b) => Number(b.slug === family.parentSlug) - Number(a.slug === family.parentSlug));
+    if (family && product.slug !== family.parentSlug) return [];
+    const siblings = children.get(product.slug) ?? [];
+    if (!family && !product.colourLabel && !siblings.length) return [product];
+    const members = family?.members ?? [{ slug: product.slug, colour: product.colourLabel ?? product.colors[0]?.name }];
+    const orderedMembers = [...[...members].sort((a, b) => Number(b.slug === product.slug) - Number(a.slug === product.slug)),
+      ...siblings.map(child => ({ slug: child.slug, colour: child.colourLabel }))];
     const options = orderedMembers.flatMap(member => {
       const source = bySlug.get(member.slug);
       if (!source) return [];
@@ -36,11 +47,12 @@ export function groupColourProducts(products: Product[]): Product[] {
         comparePriceGBP: source.comparePriceGBP, priceUSD: source.priceUSD, comparePriceUSD: source.comparePriceUSD, name: source.name, tagline: source.tagline,
         description: source.description, specs: source.specs }];
     });
-    return [{ ...product, name: family.name, seoTitle: `${family.name} | Tuxar`, colourOptions: options,
+    const title = product.storefrontTitle ?? family?.name ?? product.name;
+    return [{ ...product, name: title, seoTitle: `${title} | Tuxar`, colourOptions: options,
       gallery: [...new Set(options.flatMap(option => option.gallery))],
       colors: options.map(option => ({ name: option.colour, hex: option.hex })),
       sizes: [...new Set(options.flatMap(option => option.sizes))],
-      collections: [...new Set(family.members.flatMap(member => bySlug.get(member.slug)?.collections ?? []))] }];
+      collections: [...new Set(orderedMembers.flatMap(member => bySlug.get(member.slug)?.collections ?? []))] }];
   });
 }
 

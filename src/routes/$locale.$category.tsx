@@ -89,6 +89,9 @@ function DynamicCategory() {
               ...(base ?? {}),
               slug: r.slug,
               name: r.name,
+              storefrontTitle: r.storefront_title ?? undefined,
+              colourParentSlug: r.family_parent_slug ?? undefined,
+              colourLabel: r.family_colour ?? undefined,
               tagline: r.tagline,
               description: r.description,
               category: r.category,
@@ -99,7 +102,7 @@ function DynamicCategory() {
               currency: "GBP",
               image: base?.image ?? images[0] ?? "",
               gallery: base?.gallery?.length ? base.gallery : images,
-              colors: variants.length ? [
+              colors: r.family_colour ? [{ name: r.family_colour, hex: r.product_variants?.[0]?.color_hex ?? "#111111" }] : variants.length ? [
                 ...new Map(
                   variants.map((v: any) => [v.color, { name: v.color, hex: v.color_hex }]),
                 ).values(),

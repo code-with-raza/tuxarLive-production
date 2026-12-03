@@ -5,7 +5,7 @@ import { getStorefrontProducts } from "./lib/storefront-products";
 import { getPublishedPosts } from "./lib/blog/published";
 import { COLLECTIONS } from "./data/products";
 import { CATEGORY_CHILDREN } from "./lib/catalogCategories";
-import { resolveSlug, type Locale } from "./i18n/i18n";
+import { resolveSlug, SUPPORTED_LOCALES, type Locale } from "./i18n/i18n";
 import { collectionAudience, isProductForAudience } from "./lib/product-audience";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as localeRouteImport } from "./routes/$locale";
@@ -51,6 +51,9 @@ export async function renderHomepage(locale: string) {
 /** The static release must not advertise products that are unpublished in Supabase. */
 export async function publishedPublicUrls(urls: string[]) {
   const products = await getStorefrontProducts();
+  const newProductUrls = products.filter(product => product.colourLabel).flatMap(product =>
+    SUPPORTED_LOCALES.map(locale => `https://tuxar.co.uk/${locale}/product/${product.slug}`));
+  urls = [...new Set([...urls, ...newProductUrls])];
   const articleUrls = new Set<string>();
   if (urls.some(url => /\/(en|de|fr|it|es)\/blog\//.test(new URL(url).pathname))) {
     for (const locale of ['en','de','fr','it','es'] as const) {

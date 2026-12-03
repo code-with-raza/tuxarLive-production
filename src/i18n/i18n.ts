@@ -823,8 +823,9 @@ export function getLocalizedLink(
   return { to: finalTo, params: finalParams };
 }
 
-export function getLocalizedProductName(p: Pick<Product, "slug" | "name" | "colourOptions">, locale: Locale): string {
+export function getLocalizedProductName(p: Pick<Product, "slug" | "name" | "colourOptions" | "storefrontTitle">, locale: Locale): string {
   const family = p.colourOptions ? colourFamily(p.slug) : undefined;
+  if (p.storefrontTitle && (locale === "en" || !family)) return p.storefrontTitle;
   if (family) return family.names[locale];
   const key = `products.${p.slug}.name`;
   const translated = t(key, locale);

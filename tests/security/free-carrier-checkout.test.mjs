@@ -20,7 +20,8 @@ async function run(method, country='Germany', currency, options={}) {
   const calls=[];
   const fetch=async(url,options={})=>{
     calls.push(url);
-    if(url.includes('/rest/v1/products?')) return Response.json([{name:'Jacket',price_usd_cents:fixture.price??26069,product_variants:[{sku:'TEST-M',stock:15,active:true,price_pence:fixture.variantPrice??null}]}]);
+    if(url.includes('/rest/v1/products?') && url.includes('slug=eq.parent-jacket')) return Response.json(fixture.parentActive ? [{slug:'parent-jacket'}] : []);
+    if(url.includes('/rest/v1/products?')) return Response.json([{name:'Jacket',price_usd_cents:fixture.price??26069,family_parent_slug:fixture.parentSlug,product_variants:[{sku:'TEST-M',stock:15,active:true,price_pence:fixture.variantPrice??null}]}]);
     if(url.includes('/customer_profiles?'))return Response.json([{user_id:'customer'}]);
     if(url.endsWith('/rest/v1/orders')) {order=JSON.parse(options.body);return Response.json([{id:'order-1'}]);}
     if(url.endsWith('/rest/v1/order_items'))return new Response(null,{status:201});
@@ -32,6 +33,14 @@ async function run(method, country='Germany', currency, options={}) {
   const response=await handler({method:'POST',json:async()=>({currency,usdQuoteToken:token,exchangeQuoteToken:options.eurToken,expectedTotalMinor:total,locale:'en',items:[{slug:'jacket',size:'M',color:'Black',qty:options.qty??1}],customer:{customerName:'Customer Test',customerPhone:'12345678',streetAddress:'1 Test Street',city:'Berlin',postalCode:'10115',country,shippingMethod:method}})},{user:{id:'customer',email:'test@example.com'}});
   return {response,order,stripe,calls};
 }
+test('a managed colour can be purchased only while its parent is published',async()=>{
+  const available=await run('UPS','Italy','USD',{parentSlug:'parent-jacket',parentActive:true});
+  assert.equal(available.response.status,200);
+  const archived=await run('UPS','Italy','USD',{parentSlug:'parent-jacket',parentActive:false});
+  assert.equal(archived.response.status,400);
+  assert.equal(archived.order,undefined);
+  assert.equal(archived.stripe,undefined);
+});
 test('every carrier is free in all five markets, retains its choice and gets its own working-day window',async()=>{
   for(const country of delivery.DELIVERY_COUNTRIES) for(const option of delivery.DELIVERY_OPTIONS){
     const result=await run(option.id,country.name);

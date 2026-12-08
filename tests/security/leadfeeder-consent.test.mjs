@@ -30,8 +30,8 @@ test('failed Leadfeeder download retries without duplicate nodes and rechecks co
 test('withdrawal clears the script and blocks pending retries; existing reload boundary covers Leadfeeder',async()=>{
  const api=setup();api.startLeadfeeder(true);api.scripts[0].onerror();api.clearLeadfeeder();api.timers.shift()();api.startLeadfeeder(true);assert.equal(api.scripts.length,0);assert.equal(api.leadfeederStarted(),true);
  const consent=await fs.readFile('src/components/site/CookieConsent.tsx','utf8');
- assert.match(consent,/happierleadsStarted\(\) \|\| rb2bStarted\(\) \|\| leadfeederStarted\(\)/);
+ assert.match(consent,/if \(metaPixelStarted\(\)\) stopMarketing\(true, target\)/);
  assert.match(consent,/clearLeadfeeder\(\); clearRB2B\(\); stopHappierleads\(saved, destination\)/);
- assert.match(consent,/startLeadfeeder\(Boolean\(marketingConsent\)\)/);
- assert.match(consent,/Visit data is shared with Leadfeeder/);
+ assert.doesNotMatch(consent,/\bstart(?:Leadfeeder|Happierleads|RB2B)\s*\(/);
+ assert.match(consent,/if \(marketingConsent\) syncMetaPage\(\)/);
 });

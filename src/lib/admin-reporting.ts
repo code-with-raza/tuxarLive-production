@@ -15,7 +15,7 @@ export async function exportMonthlySales(month: string) {
   const paid = orders.filter((order) => order.payment_status === "paid");
   const sum = (rows: typeof orders, field: "total_pence" | "discount_pence") =>
     rows.reduce((amount, order) => amount + (order[field] ?? 0), 0) / 100;
-  const ExcelJS = await import("exceljs");
+  const ExcelJS = await import("exceljs-community");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Tuxar Admin";
   const summary = workbook.addWorksheet("Monthly Summary");

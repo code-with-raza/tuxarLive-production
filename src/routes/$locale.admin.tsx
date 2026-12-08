@@ -395,7 +395,7 @@ function OrdersDashboard({
 
   const exportExcel = async () => {
     if (!orders.length) return toast.error("There are no orders in this view to export.");
-    const ExcelJS = await import("exceljs");
+    const ExcelJS = await import("exceljs-community");
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Tuxar Admin";
     const sheet = workbook.addWorksheet("Fulfilment Orders", {

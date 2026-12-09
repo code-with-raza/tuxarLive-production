@@ -13,7 +13,7 @@ function tuxar_route_status(string $path, array $routes, callable $published, ?c
         return $published($match[1] ?: 'en', $match[2]);
     }
     if ($product && preg_match('~^/(?:(en|de|fr|it|es)/)?product/([a-z0-9]+(?:-[a-z0-9]+)*)$~D', $path, $match)) {
-        return $product($routes['productSlugs'][$match[2]] ?? $match[2]);
+        return $product($routes['productSlugs'][$path] ?? $routes['productSlugs'][$match[2]] ?? $match[2]);
     }
     if (in_array($path, $routes['paths'], true)) return 200;
     if (preg_match('~^/(en|de|fr|it|es)/admin/(products|categories|journal|banners)/(new|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|(?:storefront|preview)--[a-z0-9]+(?:-[a-z0-9]+)*)$~D', $path)) return 200;

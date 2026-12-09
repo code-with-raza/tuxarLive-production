@@ -51,6 +51,27 @@ class ServerRouteTests(unittest.TestCase):
         result = subprocess.run([PHP, "-r", code], capture_output=True, text=True, timeout=15, check=True)
         self.assertEqual(json.loads(result.stdout), [301, 404, 404, 503])
 
+    def test_published_localized_product_paths_resolve_to_canonical_db_slugs(self):
+        canonical = "mens-black-striped-sleeve-leather-cafe-racer-jacket"
+        paths = {"en": f"/en/product/{canonical}"}
+        for locale in ("it", "de", "fr", "es"):
+            dictionary = Path(__file__).resolve().parents[2] / f"src/i18n/locales/{locale}.json"
+            slug = json.loads(dictionary.read_text(encoding="utf-8"))["products"][canonical]["slug"]
+            paths[locale] = f"/{locale}/product/{slug}"
+        unknown = "/it/product/unknown-catalogue-piece"
+        route_map = {path: canonical for path in paths.values()}
+        # A path lookup must win over an ambiguous shared alias.
+        route_map[paths["it"].rsplit("/", 1)[1]] = "another-product"
+        routes = {"paths": list(paths.values()), "productSlugs": route_map}
+        code = "require " + json.dumps(str(ROUTER)) + ";"
+        code += "$routes=json_decode(" + json.dumps(json.dumps(routes)) + ",true);"
+        code += "$paths=json_decode(" + json.dumps(json.dumps([*paths.values(), unknown])) + ",true);"
+        code += "$handle=fn($path,$visibility)=>tuxar_route_status($path,$routes,fn()=>404,$visibility);"
+        code += "echo json_encode([array_map(fn($path)=>$handle($path,fn($slug)=>$slug==='" + canonical + "'?200:404),$paths),"
+        code += "$handle($paths[1],fn()=>404),$handle($paths[1],fn()=>503)]);"
+        result = subprocess.run([PHP, "-r", code], capture_output=True, text=True, timeout=15, check=True)
+        self.assertEqual(json.loads(result.stdout), [[200, 200, 200, 200, 200, 404], 404, 503])
+
     def test_prerendered_cards_remove_unpublished_content_and_fail_closed(self):
         html = '<article data-publication-product="available"><h3>Available</h3></article><article data-publication-product="archived"><h3>Archived</h3></article><article data-publication-blog="en:removed"><h3>Removed</h3></article><p>Unrelated content</p>'
         code = "require " + json.dumps(str(ROUTER)) + ";$html=" + json.dumps(html) + ";"

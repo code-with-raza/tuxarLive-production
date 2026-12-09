@@ -40,8 +40,7 @@ try {
     const pathname = route === 'index' ? '/' : '/' + route.replaceAll('.', '/');
     for (const locale of locales) paths.add(pathname.replace('$locale', locale));
   }
-  const { PRODUCT_SLUG_MAP } = await runner.import('/src/i18n/i18n.ts');
-  const { getLocalizedSlug } = await runner.import('/src/i18n/i18n.ts');
+  const { PRODUCT_SLUG_MAP, getLocalizedSlug, resolveSlug } = await runner.import('/src/i18n/i18n.ts');
   const colourFamilies = JSON.parse(await fs.readFile('src/data/product-colour-families.json', 'utf8'));
   const productColourRedirects = {};
   for (const family of colourFamilies) for (const member of family.members) {
@@ -53,6 +52,12 @@ try {
     }
   }
   const productSlugs = Object.fromEntries(Object.entries(PRODUCT_SLUG_MAP).flatMap(([canonical, translations]) => Object.values(translations).map(slug => [slug, canonical])));
+  // Published URLs also include slugs defined in the locale dictionaries.
+  for (const url of urls) {
+    const pathname = new URL(url).pathname;
+    const [, locale, section, slug] = pathname.split('/');
+    if (section === 'product' && slug) productSlugs[pathname] = resolveSlug(slug, 'product', locale);
+  }
   await fs.writeFile('dist/server-routes.json', JSON.stringify({ paths:[...paths].sort(), productSlugs, productColourRedirects, supabaseUrl:environment.VITE_SUPABASE_URL, publishableKey:environment.VITE_SUPABASE_PUBLISHABLE_KEY || environment.VITE_SUPABASE_ANON_KEY })+'\n');
   console.log('Rendering ' + urls.length + ' published public pages…');
   const published = new Set(urls);

@@ -174,7 +174,7 @@ Because it carries no synthetic surface coating — no polyurethane, no acrylic,
 
 The cumulative result is a patina: a gradual, entirely individualised deepening and surface transformation that cannot be replicated by any artificial ageing process. Two cognac leather jackets of identical specification, worn by two different owners through different lives, will develop completely different patinas. This individualisation is what makes vegetable-tanned leather genuinely personal in a way that no mass-produced material can be.
 
-Our [Monaco Calfskin Racer](/en/product/monaco-leather-racer) is built from vegetable-tanned Italian calfskin selected specifically for this property. The jacket you receive on day one is not the jacket you will own in five years. Experience suggests the five-year version is better.
+Our Monaco Calfskin Racer is built from vegetable-tanned Italian calfskin selected specifically for this property. The jacket you receive on day one is not the jacket you will own in five years. Experience suggests the five-year version is better.
 
 Similarly, our [Weekender 48 Cognac](/en/product/weekender-cognac) holdall uses vegetable-tanned cowhide that develops a rich, distinctive patina at the handles and closure points across years of travel use.
 

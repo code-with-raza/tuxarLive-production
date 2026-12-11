@@ -174,7 +174,7 @@ Poiché non ha rivestimento superficiale sintetico — né poliuretano, né acri
 
 Il risultato cumulativo è una patina: un approfondimento graduale e completamente individualizzato e una trasformazione della superficie che non può essere replicata da nessun processo di invecchiamento artificiale. Due giacche di pelle cognac di specifiche identiche, indossate da due proprietari diversi attraverso vite diverse, svilupperanno patine completamente diverse. Questa individualizzazione è ciò che rende il cuoio conciato al vegetale genuinamente personale in un modo che nessun materiale prodotto in serie può essere.
 
-Il nostro [Monaco Calfskin Racer](/it/product/monaco-giacca-moto-vitello) è costruito con vitello italiano conciato al vegetale selezionato specificamente per questa proprietà. La giacca che si riceve il primo giorno non è la giacca che si possiederà tra cinque anni. L'esperienza suggerisce che la versione dei cinque anni è migliore.
+Il nostro Monaco Calfskin Racer è costruito con vitello italiano conciato al vegetale selezionato specificamente per questa proprietà. La giacca che si riceve il primo giorno non è la giacca che si possiederà tra cinque anni. L'esperienza suggerisce che la versione dei cinque anni è migliore.
 
 Allo stesso modo, il nostro holdall [Weekender 48 Cognac](/it/product/weekender-48-cognac) utilizza pelle bovina conciata al vegetale che sviluppa una ricca e distintiva patina alle maniglie e ai punti di chiusura nel corso degli anni di utilizzo in viaggio.
 

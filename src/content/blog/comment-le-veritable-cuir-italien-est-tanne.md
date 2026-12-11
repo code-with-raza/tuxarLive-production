@@ -174,7 +174,7 @@ Parce qu'il ne porte aucun revêtement de surface synthétique — ni polyuréth
 
 Le résultat cumulatif est une patine : un approfondissement graduel et entièrement individualisé et une transformation de surface qui ne peut être répliquée par aucun processus de vieillissement artificiel. Deux vestes en cuir cognac de spécification identique, portées par deux propriétaires différents à travers des vies différentes, développeront des patines complètement différentes. Cette individualisation est ce qui rend le cuir tanné végétal genuinement personnel d'une manière qu'aucun matériau produit en masse ne peut être.
 
-Notre [Monaco Calfskin Racer](/fr/product/monaco-blouson-cuir-racer) est construit à partir de veau italien tanné végétal sélectionné spécifiquement pour cette propriété. La veste que vous recevez le premier jour n'est pas la veste que vous posséderez dans cinq ans. L'expérience suggère que la version à cinq ans est meilleure.
+Notre Monaco Calfskin Racer est construit à partir de veau italien tanné végétal sélectionné spécifiquement pour cette propriété. La veste que vous recevez le premier jour n'est pas la veste que vous posséderez dans cinq ans. L'expérience suggère que la version à cinq ans est meilleure.
 
 De même, notre sac de voyage [Weekender 48 Cognac](/fr/product/weekender-48-cognac-sac) utilise un cuir bovin tanné végétal qui développe une patine riche et distinctive aux poignées et aux points de fermeture au cours des années d'utilisation en voyage.
 

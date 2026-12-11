@@ -97,3 +97,9 @@ test('published results are paged and failures do not silently pretend the journ
   assert.equal((await local.getPublishedPosts('en'))[0].slug,'original');
   assert.equal(local.calls.length,0);
 });
+
+test('published articles preserve the label of a retired Monaco product link',async()=>{
+  const articleBody='<a href="/en/product/monaco-leather-racer"><strong>Monaco</strong></a> <a href="https://tuxar.co.uk/it/product/monaco-giacca-moto-vitello?ref=journal">Italian Monaco</a> <a href="/en/collections/cafe-racer-jackets">Current jackets</a> <a href="https://example.net/en/product/monaco-leather-racer">External</a>';
+  const [post]=await setup({rows:[article({content_markdown:articleBody})]}).getPublishedPosts('en');
+  assert.equal(post.contentHtml,'<p><strong>Monaco</strong> Italian Monaco <a href="/en/collections/cafe-racer-jackets">Current jackets</a> <a href="https://example.net/en/product/monaco-leather-racer">External</a></p>');
+});

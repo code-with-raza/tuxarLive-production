@@ -96,10 +96,6 @@ export function Footer() {
           to: `/${activeLocale}/collections/${getLocalizedSlug("motorcycle-suits", "collection", activeLocale)}`,
           label: t("collections.motorcycle-suits.title", activeLocale) || "Motorcycle Suits",
         },
-        {
-          to: `/${activeLocale}/collections/${getLocalizedSlug("racing-jackets", "collection", activeLocale)}`,
-          label: t("collections.racing-jackets.title", activeLocale) || "Racing Jackets",
-        },
       ],
     },
     {

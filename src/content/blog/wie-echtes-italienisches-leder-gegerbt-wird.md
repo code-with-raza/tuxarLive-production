@@ -174,7 +174,7 @@ Da es keine synthetische Oberflächenbeschichtung trägt — kein Polyurethan, k
 
 Das kumulative Ergebnis ist eine Patina: eine allmähliche, vollständig individualisierte Vertiefung und Oberflächentransformation, die durch keinen künstlichen Alterungsprozess repliziert werden kann. Zwei cognacfarbene Lederjacken mit identischen Spezifikationen, von zwei verschiedenen Besitzern durch verschiedene Leben getragen, entwickeln völlig unterschiedliche Patinas. Diese Individualisierung macht pflanzlich gegerbtes Leder auf eine Weise genuinein persönlich, die kein massenproduzierende Material sein kann.
 
-Unsere [Monaco Calfskin Racer](/de/product/monaco-leder-racer-jacke) ist aus pflanzlich gegerbtem italienischem Kalbsleder gebaut, das speziell für diese Eigenschaft ausgewählt wurde. Die Jacke, die man am ersten Tag erhält, ist nicht die Jacke, die man in fünf Jahren besitzen wird. Die Erfahrung legt nahe, dass die Fünf-Jahres-Version besser ist.
+Unsere Monaco Calfskin Racer ist aus pflanzlich gegerbtem italienischem Kalbsleder gebaut, das speziell für diese Eigenschaft ausgewählt wurde. Die Jacke, die man am ersten Tag erhält, ist nicht die Jacke, die man in fünf Jahren besitzen wird. Die Erfahrung legt nahe, dass die Fünf-Jahres-Version besser ist.
 
 Ebenso verwendet unser [Weekender 48 Cognac](/de/product/weekender-48-cognac-tasche) Holdall pflanzlich gegerbtes Rindsleder, das an den Griffen und Verschlusspunkten im Laufe der Reisejahre eine reiche, unverwechselbare Patina entwickelt.
 

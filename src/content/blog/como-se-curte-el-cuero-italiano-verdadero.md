@@ -160,7 +160,7 @@ Sin recubrimiento sintético, el cuero responde directamente a su entorno. Los a
 
 El resultado acumulativo es una pátina: un enriquecimiento gradual e individualizado que ningún proceso de envejecimiento artificial puede replicar. Dos chaquetas de cuero coñac de especificaciones idénticas, usadas por dos propietarios distintos, desarrollarán pátinas completamente diferentes.
 
-Nuestra [chaqueta Monaco Calfskin Racer](/es/product/monaco-chaqueta-cuero-racer) está construida con ternero italiano curtido vegetal seleccionado específicamente por esta propiedad.
+Nuestra chaqueta Monaco Calfskin Racer está construida con ternero italiano curtido vegetal seleccionado específicamente por esta propiedad.
 
 ---
 

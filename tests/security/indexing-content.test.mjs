@@ -58,12 +58,13 @@ test('only published populated collections are in the localized sitemap',async()
  }
 });
 
-test('the existing racing product belongs to its collection and has a persistent localized discovery link',async()=>{
+test('the racing product remains discoverable through the published cafe racer collection',async()=>{
  const source=await fs.readFile('src/data/products/jackets.ts','utf8');
  const racing=source.slice(source.indexOf('slug: "white-racing-patch-jacket"'));
  assert.match(racing,/collections: \["cafe-racer-jackets", "motorcycle-jackets", "racing-jackets"\]/);
  const footer=await fs.readFile('src/components/site/Footer.tsx','utf8');
- assert.match(footer,/getLocalizedSlug\("racing-jackets", "collection", activeLocale\)/);
+ assert.match(footer,/getLocalizedSlug\("cafe-racer-jackets", "collection", activeLocale\)/);
+ assert.doesNotMatch(footer,/getLocalizedSlug\("racing-jackets", "collection", activeLocale\)/);
  const card=await fs.readFile('src/components/site/ProductCard.tsx','utf8');
  assert.match(card,/<Link\s+\{\.\.\.getLocalizedLink\("\/product\/\$slug", locale/);
 });

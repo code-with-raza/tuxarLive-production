@@ -91,7 +91,7 @@ The leather grade matters more than the brand name. Here is a direct comparison 
 
 For a cognac jacket intended to last decades, **full-grain is the only grade worth considering.** The reasoning is structural: cognac leather's most valuable quality is its patina — the way it deepens and individualises over years of wear. Full-grain is the only grade whose surface is capable of developing patina, because it retains the unaltered fibre structure that responds to oils, friction, and sunlight. Every other grade either lacks that structure entirely or has had it removed.
 
-Our [Monaco Calfskin Racer](/en/product/monaco-leather-racer) is built from 1.2mm full-grain Italian calfskin selected for tight grain uniformity and appropriate weight for a structured jacket silhouette.
+Our Monaco Calfskin Racer is built from 1.2mm full-grain Italian calfskin selected for tight grain uniformity and appropriate weight for a structured jacket silhouette.
 
 ---
 

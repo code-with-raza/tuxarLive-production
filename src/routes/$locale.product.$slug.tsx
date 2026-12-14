@@ -158,6 +158,9 @@ export const Route = createFileRoute("/$locale/product/$slug")({
     const localizedSlug = getLocalizedSlug(p.slug, "product", locale);
     const url = `/${locale}/product/${localizedSlug}`;
     const fullUrl = absoluteUrl(url);
+    const canonicalColour = p.colourOptions?.find(({ slug }) => slug === p.slug)?.colour ?? p.colourLabel;
+    const onlyColour = p.colors.length === 1 ? p.colors[0].name : undefined;
+    const schemaColour = (canonicalColour ?? onlyColour)?.trim();
     const socialImage = absoluteUrl(p.image);
     const title = productSeoTitle(p, locale);
     const description = productSeoDescription(p, locale);
@@ -192,10 +195,10 @@ export const Route = createFileRoute("/$locale/product/$slug")({
             name: p.name,
             image: p.gallery.map(absoluteUrl),
             description: p.description,
-            sku: p.slug,
+            "@id": fullUrl + "#product",
             brand: { "@type": "Brand", name: "Tuxar" },
             category: p.category,
-            color: p.colors.map((item) => item.name).join(", "),
+            color: schemaColour && schemaColour.length <= 40 ? schemaColour : undefined,
             ...(!getLocalCatalogueProduct(p.slug) ? { offers: !import.meta.env.SSR && p.inventory ? inventoryOffers(p.inventory, catalogueUsd(p), localeCurrency(params.locale), fullUrl) : {
               "@type": "Offer",
               price: catalogueUsd(p),
@@ -407,7 +410,7 @@ function ProductDetail() {
     for (const script of document.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')) {
       try {
         const data = JSON.parse(script.textContent || "null");
-        if (data?.["@type"] === "Product" && data.sku === canonicalSlug) {
+        if (data?.["@type"] === "Product" && data["@id"] === url + "#product") {
           data.offers = offers;
           script.textContent = JSON.stringify(data);
         }

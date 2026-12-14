@@ -1,3 +1,4 @@
+import { merchantReturnPolicy, merchantShippingService } from "@/lib/merchant-structured-data";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -129,6 +130,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
+          hasMerchantReturnPolicy: merchantReturnPolicy,
+          hasShippingService: merchantShippingService,
           name: "Tuxar",
           url: "https://tuxar.co.uk",
           email: "tuxar.co@gmail.com",

@@ -61,6 +61,19 @@ test('legacy variant prices cannot replace the current saved catalogue price in 
 test('real product route emits no frozen stock claims in initial HTML and live offers use variant stock',async()=>{
   const source=await fs.readFile('src/routes/$locale.product.$slug.tsx','utf8');
   const product={slug:'test',name:'Test product',category:'leather-bags',priceGBP:127,image:'/test.webp',gallery:['/test.webp'],description:'Product description',colors:[{name:'Black'}],inventory:rows,inStock:true};
+  const delivery = {};
+  const merchant = {};
+  const compile = async (path, exports, require) => {
+    const text = await fs.readFile(path, 'utf8');
+    const compiled = ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+    vm.runInNewContext(compiled.outputText, { exports, require });
+  };
+  await compile('supabase/functions/_shared/delivery.ts', delivery);
+  await compile('src/lib/merchant-structured-data.ts', merchant, () => delivery);
+  const ukShipping = merchant.merchantShippingService.shippingConditions.find(({ shippingDestination }) => shippingDestination.addressCountry === 'GB');
+  assert.equal(ukShipping.shippingRate.currency, 'GBP');
+  assert.equal(ukShipping.shippingRate.value, 0);
+  assert.equal(merchant.merchantReturnPolicy.merchantReturnDays, 15);
   function schema(ssr,post=product) {
     const exports={};
     const modules={
@@ -77,6 +90,9 @@ test('real product route emits no frozen stock claims in initial HTML and live o
   }
   assert.equal(schema(true).offers.availability,undefined);
   assert.equal(schema(true).offers.price,127);
+  assert.equal(schema(true).sku, undefined);
+  assert.equal(schema(true)["@id"], "https://tuxar.co.uk/en/product/test#product");
+  assert.equal(schema(true).color, "Black");
   assert.equal(schema(false).offers[1].availability,'https://schema.org/OutOfStock');
   assert.equal(schema(false).offers[0].availability,'https://schema.org/InStock');
   assert.equal(schema(false,{...product,inventory:undefined}).offers.availability,undefined);

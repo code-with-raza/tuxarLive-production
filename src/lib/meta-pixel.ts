@@ -13,7 +13,7 @@ type MetaQueue = ((...args: unknown[]) => void) & {
 };
 const metaWindow = () => window as Window & { fbq?: MetaQueue; _fbq?: MetaQueue };
 type Item = { id: string; quantity: number; item_price: number };
-type MetaPurchase = { orderId: string; value: number; currency: string; items: Item[] };
+export type MetaPurchase = { orderId: string; value: number; currency: string; items: Item[] };
 let started = false;
 let loaded = false;
 let blocked = false;

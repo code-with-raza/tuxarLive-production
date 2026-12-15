@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useShop } from "@/store/shop";
 import { trackPurchaseOnce, type PurchaseAnalytics } from "@/lib/analytics";
-import { trackMetaPurchase } from "@/lib/meta-pixel";
+import { trackMetaPurchase, type MetaPurchase } from "@/lib/meta-pixel";
+import { CONSENT_SAVED_EVENT } from "@/lib/cookie-preferences";
 import { carrierDeliveryEstimate } from "@/lib/delivery";
 
 const searchSchema = z.object({
@@ -29,6 +30,7 @@ function ConfirmationPage() {
   const savedReference = typeof window === "undefined" ? undefined : window.history.state?.tuxarCheckoutReference;
   const checkoutReference = orderNumber || (typeof savedReference === "string" ? savedReference : "");
   const [verifiedOrder, setVerifiedOrder] = useState<string | null>(null);
+  const [verifiedPurchase, setVerifiedPurchase] = useState<{ reference: string; purchase: MetaPurchase }>();
   const [paymentState, setPaymentState] = useState<"checking" | "paid" | "pending">("checking");
 
   useEffect(() => {
@@ -39,7 +41,7 @@ function ConfirmationPage() {
         if (!active) return;
         if (!error && data?.verified) {
           trackPurchaseOnce(data.analytics as PurchaseAnalytics | undefined);
-          trackMetaPurchase(data.metaPurchase, checkoutReference);
+          if (data.metaPurchase) setVerifiedPurchase({ reference: checkoutReference, purchase: data.metaPurchase });
           setVerifiedOrder(data.orderNumber || null);
           setPaymentState("paid");
           useShop.getState().clearCart();
@@ -47,6 +49,14 @@ function ConfirmationPage() {
       });
     return () => { active = false; };
   }, [cod, checkoutReference]);
+
+  useEffect(() => {
+    if (!verifiedPurchase || verifiedPurchase.reference !== checkoutReference) return;
+    const sendPurchase = () => trackMetaPurchase(verifiedPurchase.purchase, verifiedPurchase.reference);
+    window.addEventListener(CONSENT_SAVED_EVENT, sendPurchase);
+    sendPurchase();
+    return () => window.removeEventListener(CONSENT_SAVED_EVENT, sendPurchase);
+  }, [verifiedPurchase, checkoutReference]);
 
   const shopLink = getLocalizedLink("/shop", locale);
   const ordersLink = getLocalizedLink("/account/orders", locale);

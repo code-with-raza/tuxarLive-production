@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { analyticsConfigured, disableAnalytics, loadAnalytics, trackPageView } from "@/lib/analytics";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "@/i18n/i18n";
-import { CONSENT_KEY, essentialOnly, readCookiePreferences, saveCookiePreferences, type CookiePreferences } from "@/lib/cookie-preferences";
+import { CONSENT_KEY, CONSENT_SAVED_EVENT, essentialOnly, readCookiePreferences, saveCookiePreferences, type CookiePreferences } from "@/lib/cookie-preferences";
 import { globalPrivacyControl, marketingOptedOut, publicTrackingPath, stopHappierleads, trackingBoundaryUrl } from "@/lib/happierleads";
 import { clearRB2B } from "@/lib/rb2b";
 import { clearLeadfeeder } from "@/lib/leadfeeder";
@@ -68,6 +68,7 @@ export function CookieConsent() {
     if (!effective.analytics) disableAnalytics();
     setPreferences(effective); setDraft(effective); setOpen(false);
     if (!effective.marketing && metaPixelStarted()) stopMarketing(persisted);
+    if (persisted) window.dispatchEvent(new Event(CONSENT_SAVED_EVENT));
   };
   if (!open) return null;
   return <section role="dialog" aria-modal="true" aria-labelledby="cookie-consent-title" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-3xl max-h-[85vh] overflow-y-auto border border-border bg-background p-5 shadow-2xl sm:inset-x-6 sm:p-6">

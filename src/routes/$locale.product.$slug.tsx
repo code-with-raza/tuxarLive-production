@@ -1,3 +1,4 @@
+import { CampaignReviews, ReviewLink, useCampaignFeedback } from "@/components/site/CampaignReviews";
 import { catalogueUsd, catalogueCompareUsd } from "@/lib/catalogue-money";
 import { useMarketCurrency, localeCurrency } from "@/lib/market";
 import { createFileRoute, Link, notFound, redirect, useRouterState } from "@tanstack/react-router";
@@ -284,6 +285,7 @@ function ProductDetail() {
   const [variants, setVariants] = useState<ProductVariantStock[]>(p.inventory ?? []);
   const selectedColour = colourProduct(p, color, variants);
   const purchaseSlug = selectedColour?.slug ?? canonicalSlug;
+  const feedback = useCampaignFeedback(purchaseSlug, locale);
   const primaryImage = selectedColour?.image ?? p.image;
   const colourDetails = selectedColour ? getLocalizedProduct({ ...p, ...selectedColour, colourOptions: undefined }, locale) : p;
   const gallery = useMemo(() => galleryWithSizeChart(selectedColour ? { ...p, image: selectedColour.image, gallery: selectedColour.gallery } : p), [p, selectedColour]);
@@ -650,6 +652,7 @@ function ProductDetail() {
           className="lg:col-span-5 lg:sticky lg:top-28 self-start"
         >
           <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.name}</h1>
+          <ReviewLink feedback={feedback} />
           <p className="mt-2 text-muted-foreground">{colourDetails.tagline}</p>
 
           <div className="mt-6 flex items-baseline gap-3">
@@ -984,6 +987,7 @@ function ProductDetail() {
         </div>
       </div>
 
+      {feedback && <CampaignReviews key={purchaseSlug} feedback={feedback} name={p.name} image={primaryImage} />}
       {/* Related */}
       <section className="bg-surface py-20">
         <div className="container-luxe">

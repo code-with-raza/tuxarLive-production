@@ -845,8 +845,7 @@ export function Header() {
                         </span>
                       </div>
                       <Link
-                        to={user ? `/${activeLocale}/checkout` : `/${activeLocale}/login`}
-                        search={user ? undefined : { returnTo: `/${activeLocale}/checkout` }}
+                        to={`/${activeLocale}/checkout`}
                         onClick={() => setCartOpen(false)}
                         className="luxe-button flex h-12 w-full items-center justify-center bg-foreground text-xs uppercase tracking-widest text-background"
                       >

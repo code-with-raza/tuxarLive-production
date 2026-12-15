@@ -63,7 +63,7 @@ function Checkout() {
   const couponQuote = currency === "EUR" ? eurQuote : currency === "USD" ? usdQuote : null;
   const quoteToken = currency === "GBP" ? usdQuote?.token : usdQuote?.token + ":" + couponQuote?.token;
   const subtotalMinor = cart.reduce((sum, item) => sum + toMinor(catalogueUsd(item)) * item.qty, 0);
-  const coupon = couponResult?.currency === currency && couponResult.quoteToken === quoteToken && couponResult.baseSubtotalMinor === baseSubtotalMinor && couponResult.subtotalMinor === subtotalMinor ? couponResult : null;
+  const coupon = user && couponResult?.currency === currency && couponResult.quoteToken === quoteToken && couponResult.baseSubtotalMinor === baseSubtotalMinor && couponResult.subtotalMinor === subtotalMinor ? couponResult : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -95,8 +95,7 @@ function Checkout() {
   useEffect(() => {
     if (isLoading || authError) return;
     const returnTo = `/${locale}/checkout`;
-    if (!user) navigate({ to: `/${locale}/login`, search: { returnTo }, replace: true });
-    else if (!user.tuxarVerified) navigate({ to: `/${locale}/verify-email`, search: { returnTo }, replace: true });
+    if (user && !user.tuxarVerified) navigate({ to: `/${locale}/verify-email`, search: { returnTo }, replace: true });
   }, [isLoading, authError, user, locale, navigate]);
 
   // Pre-fill user profile info
@@ -135,7 +134,7 @@ function Checkout() {
 
   const onSubmit: SubmitHandler<CheckoutFields> = async (data) => {
     setServerError(null);
-    if (!user?.tuxarVerified) {
+    if (user && !user.tuxarVerified) {
       navigate({ to: `/${locale}/login`, search: { returnTo: `/${locale}/checkout` } });
       return;
     }
@@ -164,6 +163,7 @@ function Checkout() {
           ...(currency === "EUR" && eurQuote ? { exchangeQuoteToken: eurQuote.token } : {}),
           expectedTotalMinor: totalMinor,
           customer: data,
+          ...(!user ? { guest: true } : {}),
           couponCode: coupon?.code,
           items: cart.map(({ slug, size, color, qty }) => ({ slug, size, color, qty })),
         },
@@ -184,6 +184,14 @@ function Checkout() {
       if (session?.error) throw new Error(session.error);
       if (!session?.url) throw new Error("Secure checkout did not return a payment URL.");
       toast.success("Redirecting to secure payment…");
+      if (!user) {
+        if (!session.sessionId || !session.guestToken) throw new Error("Guest checkout is unavailable. Please sign in.");
+        try {
+          window.sessionStorage.setItem("tuxar-receipt:" + session.sessionId, session.guestToken);
+        } catch {
+          throw new Error("Enable session storage or sign in to continue.");
+        }
+      }
       window.location.assign(session.url);
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : "Secure payment could not be started. Please try again.");
@@ -196,7 +204,7 @@ function Checkout() {
 
   if (authError) return <AccountCheckError message={authError} />;
 
-  if (isLoading || !user || !user.tuxarVerified) return <div className="min-h-[60vh] grid place-items-center"><Loader2 className="h-7 w-7 animate-spin" /></div>;
+  if (isLoading || (user && !user.tuxarVerified)) return <div className="min-h-[60vh] grid place-items-center"><Loader2 className="h-7 w-7 animate-spin" /></div>;
 
   if (cart.length === 0) {
     return (
@@ -220,6 +228,9 @@ function Checkout() {
       <h1 className="font-display text-4xl mb-12">
         {locale === "it" ? "Pagamento Sicuro" : "Secure Checkout"}
       </h1>
+      {!user && <p className="-mt-8 mb-8 text-sm">
+        Guest checkout · No account required. <Link className="underline" to={`/${locale}/login`} search={{ returnTo: `/${locale}/checkout` }}>Sign in to use a coupon</Link>
+      </p>}
 
       <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate className="grid lg:grid-cols-12 gap-12 lg:gap-16">
         {/* Left: Customer Details */}
@@ -444,7 +455,7 @@ function Checkout() {
             </div>
 
             <div className="space-y-2.5 pt-6 border-t border-border font-sans text-xs">
-              <div className="pb-4"><label className="mb-2 block text-[10px] uppercase tracking-widest">Coupon code</label><div className="flex"><input value={couponInput} onChange={e=>{setCouponInput(e.target.value.toUpperCase());setCoupon(null)}} placeholder="Enter code" className="h-10 min-w-0 flex-1 border bg-background px-3 uppercase"/><button type="button" disabled={couponBusy||!couponInput.trim()||!currencyReady} onClick={()=>void applyCoupon()} className="h-10 border border-l-0 px-4 uppercase tracking-wider disabled:opacity-50">{couponBusy?"Checking…":"Apply"}</button></div>{coupon&&<p className="mt-2 text-emerald-700">{coupon.code} applied{coupon.discountPercent?` — ${coupon.discountPercent}% off`:""}, saving {formatMinor(discountMinor)}</p>}</div>
+              {user && (<div className="pb-4"><label className="mb-2 block text-[10px] uppercase tracking-widest">Coupon code</label><div className="flex"><input value={couponInput} onChange={e=>{setCouponInput(e.target.value.toUpperCase());setCoupon(null)}} placeholder="Enter code" className="h-10 min-w-0 flex-1 border bg-background px-3 uppercase"/><button type="button" disabled={couponBusy||!couponInput.trim()||!currencyReady} onClick={()=>void applyCoupon()} className="h-10 border border-l-0 px-4 uppercase tracking-wider disabled:opacity-50">{couponBusy?"Checking…":"Apply"}</button></div>{coupon&&<p className="mt-2 text-emerald-700">{coupon.code} applied{coupon.discountPercent?` — ${coupon.discountPercent}% off`:""}, saving {formatMinor(discountMinor)}</p>}</div>)}
               <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
                 <span>{formatMinor(subtotalMinor)}</span>

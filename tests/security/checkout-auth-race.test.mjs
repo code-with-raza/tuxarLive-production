@@ -164,7 +164,7 @@ test('actual login and checkout routes preserve returnTo without redirecting dur
     assert.deepEqual(await routeRedirects(page, { user: null, isLoading: true }), []);
     assert.deepEqual(await routeRedirects(page, { user: null, isLoading: false, authError: 'Network failure' }), []);
   }
-  assert.deepEqual(await routeRedirects('checkout', { user: null, isLoading: false }), [{ to: '/en/login', returnTo: '/en/checkout' }]);
+  assert.deepEqual(await routeRedirects('checkout', { user: null, isLoading: false }), []);
   assert.deepEqual(await routeRedirects('login', { user: { tuxarVerified: true }, isLoading: false }), [{ to: '/en/checkout', returnTo: undefined }]);
   assert.deepEqual(await routeRedirects('checkout', { user: { tuxarVerified: true }, isLoading: false }), []);
   assert.deepEqual(await routeRedirects('checkout', { user: { tuxarVerified: false }, isLoading: false }), [{ to: '/en/verify-email', returnTo: '/en/checkout' }]);

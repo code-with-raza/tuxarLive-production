@@ -1,4 +1,5 @@
-import { secureServe, HttpError } from "../_shared/http.ts";
+import { secureServe, HttpError, rateLimit } from "../_shared/http.ts";
+import { createGuestToken, hashGuestToken } from "../_shared/guest-checkout.ts";
 import { verifyUsdQuote } from "../_shared/usd-quote.ts";
 import { fromUsdMinor, RATE_SCALE, usdMinor } from "../_shared/usd-money.ts";
 import { estimatedDeliveryWindow, getDeliveryOption, getDeliveryCountry, DELIVERY_COUNTRIES } from "../_shared/delivery.ts";
@@ -19,7 +20,12 @@ function json(body: unknown, status = 200) {
   });
 }
 
-secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds: 600 }, async (request, context) => {
+secureServe("create-checkout-session", {
+  auth: "user",
+  limit: 10,
+  windowSeconds: 600,
+  allowGuest: (payload) => payload.guest === true,
+}, async (request, context) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -42,7 +48,16 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     const customer = payload.customer ?? {};
     const text = (value: unknown, max: number) => String(value || "").trim().slice(0, max);
     const customerName = text(customer.customerName, 100);
-    const customerEmail = context.user?.email?.trim().toLowerCase() || "";
+    const guest = payload.guest === true;
+    if (!guest && !context.user) return json({ error: "Sign in with a verified Tuxar account to continue" }, 401);
+    if (guest && payload.couponCode) return json({ error: "Sign in to use a coupon code" }, 400);
+    const guestEmail = customer.customerEmail;
+    if (guest && (typeof guestEmail !== "string" || guestEmail.length > 254 ||
+      /[\x00-\x1f\x7f]/.test(guestEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()))) {
+      return json({ error: "Enter a valid email address" }, 400);
+    }
+    const customerEmail = (guest ? guestEmail : context.user?.email)?.trim().toLowerCase() || "";
+    if (guest) await rateLimit("create-checkout-session", `guest-email:${customerEmail}`, 5, 600);
     const customerPhone = text(customer.customerPhone, 40);
     const streetAddress = text(customer.streetAddress, 200);
     const city = text(customer.city, 100);
@@ -100,11 +115,12 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     const baseSubtotalPence = validatedItems.reduce((sum, row) => sum + row.baseUnitAmount * row.quantity, 0);
     const orderNumber = `TX-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
 
-    const userId = context.user?.id;
-    if (!userId) return json({ error: "Sign in with a verified Tuxar account to continue" }, 401);
-    const profileResponse = await fetch(`${supabaseUrl}/rest/v1/customer_profiles?user_id=eq.${userId}&tuxar_verified=eq.true&account_status=eq.active&select=user_id`, { headers: databaseHeaders });
-    const verifiedProfile = await profileResponse.json();
-    if (!profileResponse.ok || !verifiedProfile?.length) return json({ error: "Complete Tuxar email verification before checkout" }, 403);
+    const userId = guest ? null : context.user!.id;
+    if (userId) {
+      const profileResponse = await fetch(`${supabaseUrl}/rest/v1/customer_profiles?user_id=eq.${userId}&tuxar_verified=eq.true&account_status=eq.active&select=user_id`, { headers: databaseHeaders });
+      const verifiedProfile = await profileResponse.json();
+      if (!profileResponse.ok || !verifiedProfile?.length) return json({ error: "Complete Tuxar email verification before checkout" }, 403);
+    }
 
     let exchangeDiscount = 0;
     if (payload.couponCode) {
@@ -123,12 +139,14 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
     }
 
     const delivery = estimatedDeliveryWindow(new Date(), deliveryOption.maxDays);
+    const guestToken = guest ? createGuestToken() : null;
     const orderResponse = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: "POST",
       headers: databaseHeaders,
       body: JSON.stringify({
         order_number: orderNumber,
         user_id: userId,
+        ...(guestToken ? { guest_checkout_token_hash: await hashGuestToken(guestToken) } : {}),
         customer_name: customerName,
         customer_email: customerEmail,
         customer_phone: customerPhone,
@@ -242,7 +260,12 @@ secureServe("create-checkout-session", { auth: "user", limit: 10, windowSeconds:
       return json({ error: "Payment checkout could not be started. Please try again later" }, 502);
     }
 
-    return json({ id: session.id, url: session.url, orderNumber });
+    return json({
+      id: session.id,
+      url: session.url,
+      orderNumber,
+      ...(guestToken ? { sessionId: session.id, guestToken } : {}),
+    });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Checkout failed" }, error instanceof HttpError ? error.status : 400);
   }

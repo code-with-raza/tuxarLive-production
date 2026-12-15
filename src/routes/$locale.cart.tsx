@@ -10,7 +10,6 @@ import { t, Locale, getLocalizedLink } from "@/i18n/i18n";
 import { trackEvent } from "@/lib/analytics";
 import { useCartInventory } from "@/hooks/useCartInventory";
 import { variantKey } from "@/lib/cart-inventory";
-import { useUser } from "@/hooks/useUser";
 
 export const Route = createFileRoute("/$locale/cart")({
   head: ({ params }) => {
@@ -31,7 +30,6 @@ function Cart() {
   const { locale } = Route.useParams() as { locale: Locale };
   const { formatMoney: formatGBP, formatLineMoney, formatCartTotal } = useMarketCurrency(locale);
   const { cart, setQty, removeFromCart } = useShop();
-  const { user } = useUser();
   const stockByVariant = useCartInventory(cart);
   const subtotal = cartTotalGBP(cart);
   const shipping = 0;
@@ -201,8 +199,7 @@ function Cart() {
               </div>
             </div>
             <Link
-              to={user ? `/${locale}/checkout` : `/${locale}/login`}
-              search={user ? undefined : { returnTo: `/${locale}/checkout` }}
+              to={`/${locale}/checkout`}
               onClick={() =>
                 trackEvent("begin_checkout", {
                   currency: "GBP",

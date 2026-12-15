@@ -1,17 +1,27 @@
 import { secureServe } from "../_shared/http.ts";
 import { paymentMatches } from "../_shared/currency.ts";
+import { hashGuestToken, isGuestToken } from "../_shared/guest-checkout.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Content-Type":"application/json"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
-secureServe("verify-checkout-session", { auth: "user", limit: 60 }, async(request, context)=>{
+secureServe("verify-checkout-session", {
+  auth: "user",
+  limit: 60,
+  allowGuest: (payload) => isGuestToken(payload.guestToken),
+}, async(request, context)=>{
   if(request.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(request.method!=="POST") return reply({error:"Method not allowed"},405);
   try {
-    const {sessionId}=await request.json();
+    const {sessionId, guestToken}=await request.json();
     if(!/^cs_(test_|live_)[A-Za-z0-9]+$/.test(String(sessionId||""))) return reply({error:"Invalid checkout reference"},400);
+    if (guestToken !== undefined && !isGuestToken(guestToken)) return reply({error:"Invalid guest checkout reference"},400);
+    if (!guestToken && !context.user) return reply({error:"Sign in to continue"},401);
     const key=Deno.env.get("STRIPE_SECRET_KEY"); if(!key) return reply({error:"Payment verification is not configured"},503);
     const databaseUrl=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!databaseUrl||!service)return reply({error:"Verification is not configured"},503);
-    const owned=await fetch(`${databaseUrl}/rest/v1/orders?stripe_checkout_session_id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${context.user!.id}&select=id,total_pence,currency`,{headers:{apikey:service,Authorization:`Bearer ${service}`}});
+    const ownership = guestToken
+      ? `user_id=is.null&guest_checkout_token_hash=eq.${await hashGuestToken(guestToken)}`
+      : `user_id=eq.${context.user!.id}`;
+    const owned=await fetch(`${databaseUrl}/rest/v1/orders?stripe_checkout_session_id=eq.${encodeURIComponent(sessionId)}&${ownership}&select=id,total_pence,currency`,{headers:{apikey:service,Authorization:`Bearer ${service}`}});
     if(!owned.ok)return reply({error:"Unable to verify order ownership"},503);
     const ownedOrder=(await owned.json())?.[0];
     if(!ownedOrder)return reply({error:"Order not found"},404);
@@ -23,7 +33,7 @@ secureServe("verify-checkout-session", { auth: "user", limit: 60 }, async(reques
     const supabaseUrl=Deno.env.get("SUPABASE_URL"),serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(verified&&session.client_reference_id&&supabaseUrl&&serviceRoleKey){
       const headers={apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`};
-      const orderResponse=await fetch(`${supabaseUrl}/rest/v1/orders?user_id=eq.${context.user!.id}&stripe_checkout_session_id=eq.${encodeURIComponent(sessionId)}&order_number=eq.${encodeURIComponent(session.client_reference_id)}&select=order_number,subtotal_pence,shipping_pence,discount_pence,coupon_code,order_items(product_name,product_slug,sku,size,color,quantity,unit_price_pence)`,{headers});
+      const orderResponse=await fetch(`${supabaseUrl}/rest/v1/orders?${ownership}&stripe_checkout_session_id=eq.${encodeURIComponent(sessionId)}&order_number=eq.${encodeURIComponent(session.client_reference_id)}&select=order_number,subtotal_pence,shipping_pence,discount_pence,coupon_code,order_items(product_name,product_slug,sku,size,color,quantity,unit_price_pence)`,{headers});
       const orders=orderResponse.ok?await orderResponse.json():[];
       const order=orders?.[0];
       if (order && session.payment_status === "paid") {

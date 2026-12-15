@@ -29,6 +29,7 @@ function ConfirmationPage() {
   const cod = method === "cod";
   const savedReference = typeof window === "undefined" ? undefined : window.history.state?.tuxarCheckoutReference;
   const checkoutReference = orderNumber || (typeof savedReference === "string" ? savedReference : "");
+  const [isGuest, setIsGuest] = useState(false);
   const [verifiedOrder, setVerifiedOrder] = useState<string | null>(null);
   const [verifiedPurchase, setVerifiedPurchase] = useState<{ reference: string; purchase: MetaPurchase }>();
   const [paymentState, setPaymentState] = useState<"checking" | "paid" | "pending">("checking");
@@ -36,7 +37,11 @@ function ConfirmationPage() {
   useEffect(() => {
     if (cod || !checkoutReference) return;
     let active = true;
-    void supabase.functions.invoke("verify-checkout-session", { body: { sessionId: checkoutReference } })
+    let guestToken: string | null = null;
+    try { guestToken = window.sessionStorage.getItem("tuxar-receipt:" + checkoutReference); }
+    catch { /* Signed-in verification can still proceed. */ }
+    setIsGuest(Boolean(guestToken));
+    void supabase.functions.invoke("verify-checkout-session", { body: { sessionId: checkoutReference, ...(guestToken ? { guestToken } : {}) } })
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data?.verified) {
@@ -72,7 +77,7 @@ function ConfirmationPage() {
       </span>
       <h1 className="font-display text-4xl md:text-5xl mb-6">{cod || paymentState === "paid" ? "Thank you for your order." : "We are verifying your payment."}</h1>
       <p className="text-muted-foreground text-sm max-w-md leading-relaxed font-sans mb-8">
-        {cod ? "Your cash-on-delivery order has been received. We will email you again when it is dispatched." : paymentState === "paid" ? "Your card payment is confirmed. We will email you a receipt and notify you when your order is dispatched." : "We are confirming the result securely with Stripe. If this message persists, check your order history or contact our team."}
+        {cod ? "Your cash-on-delivery order has been received. We will email you again when it is dispatched." : paymentState === "paid" ? "Your card payment is confirmed. We will email you a receipt and notify you when your order is dispatched." : "We are confirming the result securely with Stripe. If this message persists, contact our team before trying to pay again."}
       </p>
 
       {(cod || paymentState === "paid") && <p className="mb-6 text-sm text-muted-foreground">{carrierDeliveryEstimate(locale)}</p>}
@@ -97,13 +102,13 @@ function ConfirmationPage() {
         >
           Continue Shopping <ArrowRight className="h-4 w-4 ml-2" />
         </Link>
-        <Link
+        {!isGuest && <Link
           to={ordersLink.to}
           params={ordersLink.params}
           className="inline-flex items-center justify-center h-12 px-6 border border-border bg-surface text-foreground uppercase tracking-widest font-semibold hover:bg-section transition duration-150"
         >
           <ShoppingBag className="h-4 w-4 mr-2" /> View Order History
-        </Link>
+        </Link>}
       </div>
     </div>
   );

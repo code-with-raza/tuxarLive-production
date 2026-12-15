@@ -1,6 +1,6 @@
 import { getDeliveryCountry } from "./delivery.ts";
 
-type Options = { auth: "public" | "user" | "staff"; roles?: string[]; limit?: number; windowSeconds?: number; emailLimit?: number };
+type Options = { auth: "public" | "user" | "staff"; roles?: string[]; limit?: number; windowSeconds?: number; emailLimit?: number; allowGuest?: (payload: Record<string, unknown>) => boolean };
 type AuthUser = { id: string; email?: string };
 type Handler = (request: Request, context: { user: AuthUser | null }) => Response | Promise<Response>;
 
@@ -78,7 +78,7 @@ export function validateCheckout(payload: Record<string, unknown>): void {
   if (!getDeliveryCountry(customer.country)) throw new HttpError(400, "Delivery is available to the United Kingdom, Germany, Spain, France and Italy");
 }
 
-async function rateLimit(name: string, subject: string, limit: number, seconds: number): Promise<void> {
+export async function rateLimit(name: string, subject: string, limit: number, seconds: number): Promise<void> {
   const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const secret = Deno.env.get("RATE_LIMIT_SECRET") || Deno.env.get("OTP_PEPPER") || service;
   if (!url || !service || !secret) throw new HttpError(503, "Request protection is not configured");
@@ -144,7 +144,7 @@ export function createSecureHandler(name: string, options: Options, handler: Han
       // Deployment's trusted gateway must overwrite/append this header; the final hop is used.
       const ip = request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
       await rateLimit(name, `ip:${ip}`, options.limit ?? 30, seconds);
-      const user = await authenticate(request, options);
+      const user = options.auth === "user" && options.allowGuest?.(payload) ? null : await authenticate(request, options);
       if (user) await rateLimit(name, `user:${user.id}`, options.limit ?? 30, seconds);
       if (options.emailLimit) {
         if (typeof payload.email !== "string") throw new HttpError(400, "Enter a valid email address");

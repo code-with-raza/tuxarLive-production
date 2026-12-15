@@ -21,14 +21,14 @@ function find(node, predicate) {
   return null;
 }
 
-function checkout(result = { data: { url: 'https://checkout.stripe.com/c/pay/test-session' }, error: null }) {
+function checkout(result = { data: { url: 'https://checkout.stripe.com/c/pay/test-session' }, error: null }, guest = false, storage = new Map()) {
   const states = [], effects = [], calls = [], destinations = [];
   let index = 0, component, form;
   const cart = [{ slug: 'test-jacket', size: 'M', color: 'Black', qty: 1, name: 'Test jacket', image: '/test.webp', priceGBP: 199 }];
   const modules = { '@/lib/market': marketStub, '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/meta-pixel': { trackMetaCheckout() {} },
     react: { ...require('react'), useEffect: fn => effects.push(fn), useState(initial) { const i = index++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; } },
     '@tanstack/react-router': { createFileRoute: () => options => { component = options.component; return { useParams: () => ({ locale: 'en' }) }; }, useNavigate: () => () => {}, Link: () => null },
-    '@/hooks/useUser': { useUser: () => ({ user: { firstName: 'Test', lastName: 'Customer', email: 'test@example.com', tuxarVerified: true }, isLoading: false }) },
+    '@/hooks/useUser': { useUser: () => ({ user: guest ? null : { firstName: 'Test', lastName: 'Customer', email: 'test@example.com', tuxarVerified: true }, isLoading: false }) },
     '@/hooks/useCartInventory': { useCartInventory() {} },
     '@/store/shop': { useShop: () => ({ cart }), cartTotalGBP: () => 199 },
     '@/data/products': { formatGBP: n => `£${n}` },
@@ -39,11 +39,11 @@ function checkout(result = { data: { url: 'https://checkout.stripe.com/c/pay/tes
     '@/components/AccountCheckError': { AccountCheckError: () => null },
     sonner: { toast: { success() {}, error() {} } },
   };
-  vm.runInNewContext(code, { exports: {}, require: name => modules[name] ?? require(name), window: { location: { assign: url => destinations.push(url) } } });
+  vm.runInNewContext(code, { exports: {}, require: name => modules[name] ?? require(name), window: { sessionStorage: { setItem: (k, v) => storage.set(k, v) }, location: { assign: url => destinations.push(url) } } });
   const render = () => { index = 0; return component(); };
   const tree = render();
   effects.forEach(fn => fn());
-  const valid = { customerPhone: '02000000000', streetAddress: '1 Test Street', city: 'London', postalCode: 'SW1A 1AA', country: 'United Kingdom' };
+  const valid = { ...(guest ? { customerName: 'Guest Buyer', customerEmail: 'guest@example.com' } : {}), customerPhone: '02000000000', streetAddress: '1 Test Street', city: 'London', postalCode: 'SW1A 1AA', country: 'United Kingdom' };
   for (const [name, value] of Object.entries(valid)) form.setValue(name, value);
   return { calls, destinations, states, cart, form, render, submit: () => find(tree, node => node.type === 'form').props.onSubmit({ preventDefault() {}, persist() {} }) };
 }
@@ -103,4 +103,22 @@ test('malformed responses and transport failures never redirect or silently succ
     assert.equal(h.destinations.length, 0);
     assert.equal(h.states[4], false);
   }
+});
+
+test('guest submits contact details and keeps receipt proof in the tab before leaving for Stripe', async () => {
+  const storage = new Map();
+  const url = 'https://checkout.stripe.com/c/pay/test-session';
+  const h = checkout({ data: { url, sessionId: 'cs_test_example', guestToken: 'proof' } }, true, storage);
+  await h.submit();
+  assert.equal(h.calls[0][1].body.guest, true);
+  assert.equal(h.calls[0][1].body.customer.customerEmail, 'guest@example.com');
+  assert.equal(storage.get('tuxar-receipt:cs_test_example'), 'proof');
+  assert.deepEqual(h.destinations, [url]);
+});
+
+test('guest cannot leave for Stripe without receipt proof', async () => {
+  const h = checkout(undefined, true);
+  await h.submit();
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.destinations, []);
 });

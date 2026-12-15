@@ -1,3 +1,4 @@
+export const CONSENT_SAVED_EVENT = "tuxar:cookie-preferences-saved";
 export const CONSENT_KEY = "tuxar-cookie-consent";
 export type CookiePreferences = { version: 4; analytics: boolean; marketing: boolean; reviewRequired?: true };
 export const essentialOnly = (): CookiePreferences => ({ version: 4, analytics: false, marketing: false });

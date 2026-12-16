@@ -13,7 +13,7 @@ const UK_CATEGORY_GUIDES: Partial<Record<Category, { heading: string; body: stri
     body: "Cafe racer jackets offer a clean, close-fitting profile, while leather bomber and flight jackets provide a roomier shape and additional warmth. Classic biker and racing jackets add stronger hardware and panel detailing. Check each product page for its leather type, weight, available colours and size options before ordering.",
   },
   "motorcycle-suits": {
-    heading: "One-piece motorcycle leathers for road and track",
+    heading: "One-piece leather motorcycle suits for road and track",
     body: "A one-piece leather motorcycle suit should fit closely while allowing a natural riding position. Compare your measurements with the size guide and review the listed armour, stretch panels and construction details. If you are between sizes, contact us before ordering for fit guidance.",
   },
   "leather-bags": {

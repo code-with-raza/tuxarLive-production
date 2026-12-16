@@ -5,7 +5,7 @@ import { Locale, t } from "@/i18n/i18n";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 const LOCALIZED_DESC = {
-  en: "Shop one-piece motorcycle leather suits with pre-curved track fits and flexible movement panels.",
+  en: "Shop one-piece leather motorcycle suits with pre-curved fits and flexible panels. Compare styles and check your size before ordering.",
   it: "Scopri tute da moto in pelle intere con vestibilità precurvata e pannelli flessibili per il movimento.",
   de: "Entdecken Sie einteilige Motorrad-Lederkombis mit vorgeformter Passform und flexiblen Bewegungseinsätzen.",
   fr: "Découvrez des combinaisons moto en cuir une pièce avec coupe pré-courbée et panneaux souples.",
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/$locale/motorcycle-suits")({
     const locale = params.locale as Locale;
     const title =
       locale === "en"
-        ? "Motorcycle Leather Suits UK | Tuxar"
+        ? "Leather Motorcycle Suits UK | One-Piece Leathers | Tuxar"
         : `${t("nav.suits", locale)} — Tuxar`;
     const description = LOCALIZED_DESC[locale] || LOCALIZED_DESC.en;
     const canonicalUrl = absoluteUrl(`/${locale}/motorcycle-suits`);

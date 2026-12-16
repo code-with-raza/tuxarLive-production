@@ -987,7 +987,7 @@ function ProductDetail() {
         </div>
       </div>
 
-      {feedback && <CampaignReviews key={purchaseSlug} feedback={feedback} name={p.name} image={primaryImage} />}
+      {feedback && <CampaignReviews key={purchaseSlug} feedback={feedback} name={p.name} />}
       {/* Related */}
       <section className="bg-surface py-20">
         <div className="container-luxe">

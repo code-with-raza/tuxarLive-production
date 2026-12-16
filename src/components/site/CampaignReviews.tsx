@@ -9,7 +9,7 @@ const pilot = new Set([
   "womens-black-cape-shoulder-belted-leather-jacket",
 ]);
 
-type Feedback = { slug: string; reviews: {stars:number; body:string}[]; recent:boolean };
+type Feedback = { slug: string; reviews: {stars:number; body:string}[] };
 
 export function useCampaignFeedback(slug: string, locale: string) {
   const [result, setResult] = useState<Feedback>();
@@ -21,7 +21,7 @@ export function useCampaignFeedback(slug: string, locale: string) {
       try {
         const {data,error} = await supabase.rpc("campaign_feedback", {product_key:slug});
         if (active && !error && Array.isArray(data?.reviews))
-          setResult({slug,reviews:data.reviews,recent:data.recent === true});
+          setResult({slug,reviews:data.reviews});
       } catch { /* Optional feedback never blocks checkout. */ }
     })();
     return () => { active = false; };
@@ -36,22 +36,8 @@ export function ReviewLink({feedback}:{feedback?:Feedback}) {
   return <a href="#customer-reviews" className="block text-sm underline underline-offset-4">★ {mean.toFixed(1)} / 5 · {rows.length} {rows.length===1?"review":"reviews"}</a>;
 }
 
-export function CampaignReviews({feedback,name,image}:{feedback:Feedback;name:string;image:string}) {
-  const [visible,setVisible] = useState(false);
+export function CampaignReviews({feedback,name}:{feedback:Feedback;name:string}) {
   const [limit,setLimit] = useState(3);
-  useEffect(()=>{
-    if (!feedback.recent) return;
-    const show = window.setTimeout(()=>{
-      if (document.hidden || window.scrollY > 100 || document.querySelector('[role="dialog"]')) return;
-      try {
-        if (sessionStorage.getItem("tuxar-notice-shown")) return;
-        sessionStorage.setItem("tuxar-notice-shown","1");
-      } catch { return; }
-      setVisible(true);
-    },3500);
-    const hide = window.setTimeout(()=>setVisible(false),8500);
-    return ()=>{clearTimeout(show);clearTimeout(hide);};
-  },[feedback.recent]);
   return <section id="customer-reviews" className="mx-auto my-12 max-w-6xl scroll-mt-32 border-t px-5 py-8">
     <h2 className="font-display text-3xl">Customer reviews</h2>
     <div className="my-5 flex flex-wrap items-center justify-between gap-4">
@@ -63,10 +49,5 @@ export function CampaignReviews({feedback,name,image}:{feedback:Feedback;name:st
       <p className="whitespace-pre-wrap break-words">{r.body}</p>
     </article>)}
     {feedback.reviews.length>limit && <button className="underline" onClick={()=>setLimit(limit+6)}>Show more reviews</button>}
-    {visible && <aside role="status" className="fixed inset-x-4 top-[101px] z-30 flex items-center gap-3 border bg-background p-3 shadow-lg lg:inset-auto lg:bottom-9 lg:left-9 lg:w-96">
-      <img alt="" src={image} className="h-16 w-14 object-cover"/>
-      <div><p className="text-xs uppercase tracking-widest">Purchased this past week</p><p className="font-display text-lg leading-tight">{name}</p></div>
-      <button aria-label="Dismiss purchase notice" className="ml-auto self-start p-2" onClick={()=>setVisible(false)}>×</button>
-    </aside>}
   </section>;
 }

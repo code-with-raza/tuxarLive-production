@@ -3,6 +3,7 @@ import { SUPPORTED_LOCALES, Locale, DEFAULT_LOCALE } from "@/i18n/i18n";
 import { useEffect } from "react";
 import { initializeAutomaticMarket } from "@/i18n/automatic-market";
 import { getSitePage } from "@/lib/site-pages";
+import { PurchaseNotices } from "@/components/site/PurchaseNotices";
 import { ManagedPageContent } from "@/components/site/ManagedPageContent";
 
 export const Route = createFileRoute("/$locale")({
@@ -61,5 +62,5 @@ function LocaleLayout() {
     void initializeAutomaticMarket();
   }, [locale, pathname]);
 
-  return <ManagedPageContent page={page}><Outlet /></ManagedPageContent>;
+  return <ManagedPageContent page={page}><Outlet /><PurchaseNotices locale={locale} pathname={pathname}/></ManagedPageContent>;
 }

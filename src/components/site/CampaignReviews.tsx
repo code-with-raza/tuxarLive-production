@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const pilot = new Set([
+export const pilot = new Set([
   "mens-black-striped-sleeve-leather-cafe-racer-jacket",
   "mens-black-four-pocket-leather-cafe-racer-jacket",
   "mens-black-quilted-patch-leather-motorcycle-style-jacket",
@@ -30,7 +30,8 @@ export function useCampaignFeedback(slug: string, locale: string) {
 }
 
 export function ReviewLink({feedback}:{feedback?:Feedback}) {
-  if (!feedback?.reviews.length) return null;
+  if (!feedback) return null;
+  if (!feedback.reviews.length) return <a href="#customer-reviews" className="block text-sm underline underline-offset-4">Be the first to review this jacket</a>;
   const rows = feedback.reviews;
   const mean = rows.reduce((n,r)=>n+r.stars,0)/rows.length;
   return <a href="#customer-reviews" className="block text-sm underline underline-offset-4">★ {mean.toFixed(1)} / 5 · {rows.length} {rows.length===1?"review":"reviews"}</a>;

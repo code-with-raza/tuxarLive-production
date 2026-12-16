@@ -147,7 +147,7 @@ export function CategoryView({
         </Reveal>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-9 md:gap-x-5 md:gap-y-11">
           {items.map((p, index) => (
-            <ProductCard key={p.slug} p={p} priority={index < 4} />
+            <ProductCard key={p.slug} p={p} priority={index < 4} titleHeading="h2" />
           ))}
         </div>
       </section>

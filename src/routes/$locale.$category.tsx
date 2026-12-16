@@ -178,7 +178,7 @@ function DynamicCategory() {
         {products.length ? (
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
             {products.map((p,index) => (
-              <ProductCard key={p.slug} p={p} priority={index < 4} />
+              <ProductCard key={p.slug} p={p} priority={index < 4} titleHeading="h2" />
             ))}
           </div>
         ) : (

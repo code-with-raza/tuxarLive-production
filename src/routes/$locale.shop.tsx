@@ -17,6 +17,14 @@ import {
 import { PRODUCTS } from "@/data/products";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
+const shopDescriptions: Record<Locale, string> = {
+  en: "Shop men's leather jackets, motorcycle racing suits, leather gloves, travel bags and motorbike luggage with tracked UK delivery options.",
+  de: "Entdecken Sie im Tuxar-Shop Lederjacken, Motorradkombis, Handschuhe und Reisetaschen. Vergleichen Sie Modelle, Farben und Größen.",
+  es: "Explora la tienda Tuxar y compara chaquetas de cuero, monos de moto, guantes y bolsas de viaje por modelo, color y talla.",
+  fr: "Parcourez la boutique Tuxar pour comparer les vestes en cuir, combinaisons de moto, gants et sacs de voyage par modèle et coloris.",
+  it: "Esplora il negozio Tuxar e confronta giacche in pelle, tute da moto, guanti e borse da viaggio per modello, colore e taglia.",
+};
+
 const shopSearch = z.object({
   q: z.string().optional(),
   cat: z.enum(["leather-jackets", "motorcycle-suits", "leather-bags", "accessories"]).optional(),
@@ -33,10 +41,7 @@ export const Route = createFileRoute("/$locale/shop")({
       locale === "en"
         ? "Shop Leather Jackets & Motorcycle Gear UK | Tuxar"
         : `${t("nav.shop", locale)} — Tuxar`;
-    const description =
-      locale === "en"
-        ? "Shop men's leather jackets, motorcycle racing suits, leather gloves, travel bags and motorbike luggage with tracked UK delivery options."
-        : t("footer.description", locale);
+    const description = shopDescriptions[locale];
     const canonicalUrl = absoluteUrl(`/${locale}/shop`);
     const isInternalSearch = Boolean(match.search.q?.trim());
     return {
@@ -365,7 +370,7 @@ function ShopPage() {
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-9 md:gap-x-5 md:gap-y-11">
                 {filtered.map((p,index) => (
-                  <ProductCard key={p.slug} p={p} priority={index < 4} />
+                  <ProductCard key={p.slug} p={p} priority={index < 4} titleHeading="h2" />
                 ))}
               </div>
             )}

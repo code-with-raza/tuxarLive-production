@@ -4,11 +4,27 @@ import { PageHero } from "@/components/site/PageHero";
 import { t, Locale } from "@/i18n/i18n";
 import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
+const titles: Record<Locale, string> = {
+  en: "About Tuxar and Its Leather Designs | Tuxar",
+  de: "Über Tuxar und unsere Lederdesigns | Tuxar",
+  es: "Sobre Tuxar y sus diseños en cuero | Tuxar",
+  fr: "À propos de Tuxar et de ses créations en cuir | Tuxar",
+  it: "Chi siamo e come nascono i nostri capi in pelle | Tuxar",
+};
+
+const descriptions: Record<Locale, string> = {
+  en: "Meet Tuxar and discover what shapes our leather designs, from choosing materials and hardware to construction and finishing details.",
+  de: "Lernen Sie Tuxar kennen und erfahren Sie, wie Materialwahl, Verarbeitung und Details unsere Lederdesigns prägen.",
+  es: "Conoce Tuxar y descubre cómo la selección de materiales, la confección y los acabados definen nuestros diseños en cuero.",
+  fr: "Découvrez Tuxar et ce qui façonne nos créations en cuir, du choix des matières à la confection et aux détails de finition.",
+  it: "Scopri Tuxar e come la scelta dei materiali, la costruzione e le finiture danno forma ai nostri capi in pelle.",
+};
+
 export const Route = createFileRoute("/$locale/about")({
   head: ({ params }) => {
     const locale = params.locale as Locale;
-    const title = `${t("nav.about", locale)} — Tuxar`;
-    const description = t("footer.description", locale);
+    const title = titles[locale];
+    const description = descriptions[locale];
     return {
       meta: [
         { title },

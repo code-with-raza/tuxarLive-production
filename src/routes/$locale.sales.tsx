@@ -8,7 +8,13 @@ import { PRODUCTS, type Product } from "@/data/products";
 import { supabase } from "@/lib/supabase";
 
 const titles: Record<Locale,string> = { en:"Sale",de:"Angebote",es:"Ofertas",fr:"Offres",it:"Offerte" };
-const descriptions: Record<Locale,string> = { en:"Discover current offers on selected Tuxar pieces.",de:"Entdecken Sie aktuelle Angebote für ausgewählte Tuxar-Modelle.",es:"Descubre las ofertas actuales en modelos seleccionados de Tuxar.",fr:"Découvrez les offres actuelles sur une sélection de modèles Tuxar.",it:"Scopri le offerte attuali su una selezione di modelli Tuxar." };
+const descriptions: Record<Locale, string> = {
+  en: "Browse current Tuxar offers and check the product page for available colours, sizes and the price for your selection.",
+  de: "Entdecken Sie die aktuellen Angebote von Tuxar und prüfen Sie auf der Produktseite verfügbare Farben, Größen und Preise.",
+  es: "Descubre las ofertas actuales de Tuxar y consulta en cada ficha los colores, las tallas y el precio de tu selección.",
+  fr: "Découvrez les offres Tuxar et consultez chaque fiche pour vérifier les coloris, les tailles et le prix de votre sélection.",
+  it: "Scopri le offerte Tuxar e controlla nella scheda prodotto i colori, le taglie e il prezzo della variante scelta.",
+};
 
 export const Route = createFileRoute("/$locale/sales")({
   head: ({ params }) => {
@@ -76,7 +82,7 @@ function SalesPage() {
       : locale === "de"
         ? "Entdecken Sie Sonderpreise auf ausgewählte Tuxar-Stücke."
         : locale === "fr"
-          ? "Découvrez des prix spéciaux sur des pièces Tuxar sélectionnées."
+          ? "Découvrez les articles Tuxar en promotion. Ouvrez la fiche du modèle qui vous intéresse pour comparer les coloris et vérifier les tailles disponibles. Le prix affiché sur la fiche correspond à la variante sélectionnée. Consultez le guide des tailles depuis la fiche avant de commander."
           : locale === "es"
             ? "Descubra precios especiales en piezas Tuxar seleccionadas."
             : "Discover special pricing on selected Tuxar pieces.";
@@ -89,7 +95,7 @@ function SalesPage() {
         description={description}
         crumbs={[{ label: homeLabel, to: `/${locale}` }, { label: titles[locale] }]}
       />
-      <section className="container-luxe py-14 md:py-20">{loading?<p className="py-20 text-center text-sm text-muted-foreground">{{en:"Loading offers…",de:"Angebote werden geladen…",es:"Cargando ofertas…",fr:"Chargement des offres…",it:"Caricamento delle offerte…"}[locale]}</p>:saleProducts.length?<div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">{saleProducts.map((product,index)=><ProductCard key={product.slug} p={getLocalizedProduct(product,locale)} priority={index < 4}/>)}</div>:<div className="py-24 text-center"><h2 className="font-display text-4xl">{{en:"No active offers",de:"Derzeit keine Angebote",es:"No hay ofertas activas",fr:"Aucune offre en cours",it:"Nessuna offerta attiva"}[locale]}</h2><p className="mt-4 text-sm text-muted-foreground">{{en:"Discounted products appear here when available.",de:"Reduzierte Artikel erscheinen hier, sobald sie verfügbar sind.",es:"Los productos rebajados aparecerán aquí cuando estén disponibles.",fr:"Les articles remisés apparaîtront ici lorsqu’ils seront disponibles.",it:"I prodotti scontati appariranno qui quando disponibili."}[locale]}</p></div>}</section>
+      <section className="container-luxe py-14 md:py-20">{loading?<p className="py-20 text-center text-sm text-muted-foreground">{{en:"Loading offers…",de:"Angebote werden geladen…",es:"Cargando ofertas…",fr:"Chargement des offres…",it:"Caricamento delle offerte…"}[locale]}</p>:saleProducts.length?<div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">{saleProducts.map((product,index)=><ProductCard key={product.slug} p={getLocalizedProduct(product,locale)} priority={index < 4} titleHeading="h2"/>)}</div>:<div className="py-24 text-center"><h2 className="font-display text-4xl">{{en:"No active offers",de:"Derzeit keine Angebote",es:"No hay ofertas activas",fr:"Aucune offre en cours",it:"Nessuna offerta attiva"}[locale]}</h2><p className="mt-4 text-sm text-muted-foreground">{{en:"Discounted products appear here when available.",de:"Reduzierte Artikel erscheinen hier, sobald sie verfügbar sind.",es:"Los productos rebajados aparecerán aquí cuando estén disponibles.",fr:"Les articles remisés apparaîtront ici lorsqu’ils seront disponibles.",it:"I prodotti scontati appariranno qui quando disponibili."}[locale]}</p></div>}</section>
     </>
   );
 }

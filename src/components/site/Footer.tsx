@@ -224,7 +224,7 @@ export function Footer() {
 
           {columns.map((col) => (
             <div key={col.title} className="md:col-span-2">
-              <h4 className="eyebrow text-background/60 mb-5">{col.title}</h4>
+              <h2 className="eyebrow text-background/60 mb-5">{col.title}</h2>
               <ul className="space-y-3 text-sm">
                 {col.links.map((l) => {
                   return (

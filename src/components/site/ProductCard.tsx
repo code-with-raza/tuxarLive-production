@@ -12,9 +12,11 @@ import { cloudinaryUrl, bagImageUrl } from "@/lib/cloudinary";
 export function ProductCard({
   p: rawProduct,
   priority = false,
+  titleHeading: TitleHeading = "h3",
 }: {
   p: Product;
   priority?: boolean;
+  titleHeading?: "h2" | "h3";
   repeat?: boolean;
   delay?: number;
 }) {
@@ -95,9 +97,9 @@ export function ProductCard({
           </div>
           <div className="luxe-product-meta pt-4 flex items-baseline justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="font-display text-base md:text-[17px] leading-snug truncate">
+              <TitleHeading className="font-display text-base md:text-[17px] leading-snug truncate">
                 {p.name}
-              </h3>
+              </TitleHeading>
               <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.tagline}</p>
             </div>
             <div className="text-right shrink-0">

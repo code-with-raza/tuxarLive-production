@@ -36,8 +36,8 @@ async function market({fails=false}={}) {
  jar.set('tuxar-currency','EUR'); // Legacy automatic choice without manual opt-in.
  const document={get cookie(){return [...jar].map(([k,v])=>`${k}=${v}`).join('; ')},set cookie(value){const[k,v]=value.split(';')[0].split('=');jar.set(k,v)}};
  const source=ts.transpileModule(await fs.readFile('src/lib/market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.ok(['EUR','USD'].includes(options.body.currency));return fails?{data:null,error:new Error('offline')}:{data:options.body.currency==='EUR'?eur:signed,error:null}}}};
- vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:()=>1,clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('catalogue-money')?{catalogueUsd:item=>item.priceUSD}:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
+ const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.ok(['EUR','USD'].includes(options.body.currency));return (fails===true || calls<=Number(fails))?{data:null,error:new Error('offline')}:{data:options.body.currency==='EUR'?eur:signed,error:null}}}};
+ vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:(cb,ms)=>{if(ms<3000)cb();return 1},clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('catalogue-money')?{catalogueUsd:item=>item.priceUSD}:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
  return {...exports,get calls(){return calls}};
 }
 test('USD is the default and GBP/EUR use signed reference rates through the bag',async()=>{
@@ -145,4 +145,17 @@ test('USD schema and coupons preserve old orders, GBP thresholds, fixed discount
   assert.equal((await db.query("select has_function_privilege('anon','public.preview_usd_coupon(text,integer,integer,bigint)','EXECUTE') as allowed")).rows[0].allowed,false);
   assert.equal((await db.query("select has_function_privilege('authenticated','public.redeem_order_coupon_internal(uuid,text)','EXECUTE') as allowed")).rows[0].allowed,false);
  } finally {await db.close()}
+});
+
+test('transient quote failure retries once and concurrent callers share the request',async()=>{
+ const api=await market({fails:1});
+ await Promise.all([api.refreshExchangePricing('USD'),api.refreshExchangePricing('USD')]);
+ assert.equal(api.calls,2);
+ assert.equal(api.useMarketCurrency('en',true).currencyReady,true);
+});
+test('persistent rate failure stops after three attempts',async()=>{
+ const api=await market({fails:true});
+ await api.refreshExchangePricing('USD');
+ assert.equal(api.calls,3);
+ assert.equal(api.useMarketCurrency('en',true).currencyReady,false);
 });

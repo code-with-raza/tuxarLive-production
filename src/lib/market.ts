@@ -31,9 +31,17 @@ export function refreshExchangePricing(currency: QuoteCurrency): Promise<void> {
   if (existing) return existing;
   const request = Promise.resolve().then(async () => {
     try {
-      const { data, error } = await publicSupabase.functions.invoke("usd-rate", { body: { currency } });
-      if (error || !data) throw new Error("The exchange rate is temporarily unavailable. Retry or choose USD.");
-      acceptQuote(currency, data);
+      for (const delay of [0, 900, 2500]) {
+        if (delay) await new Promise<void>(resolve => setTimeout(resolve, delay));
+        const { data, error } = await publicSupabase.functions.invoke("usd-rate", { body: { currency }, timeout: 12000 });
+        if (!error && data) {
+          acceptQuote(currency, data);
+          return;
+        }
+        const status = error?.context?.status;
+        if (status && status < 500 && status !== 408) break;
+      }
+      throw new Error("We couldn't confirm your total. Refresh the exchange rate to try again.");
     } catch (error) {
       publishQuote(currency, { quote: null, loading: false, error: error instanceof Error ? error.message : "Exchange rate unavailable" });
     } finally { pending.delete(currency); }

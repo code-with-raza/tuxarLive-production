@@ -53,7 +53,7 @@ secureServe("create-checkout-session", {
     if (guest && payload.couponCode) return json({ error: "Sign in to use a coupon code" }, 400);
     const guestEmail = customer.customerEmail;
     if (guest && (typeof guestEmail !== "string" || guestEmail.length > 254 ||
-      /[\x00-\x1f\x7f]/.test(guestEmail) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()))) {
+      Array.from(guestEmail).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()))) {
       return json({ error: "Enter a valid email address" }, 400);
     }
     const customerEmail = (guest ? guestEmail : context.user?.email)?.trim().toLowerCase() || "";

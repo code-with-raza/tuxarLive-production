@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pilot } from "./CampaignReviews";
 import { publicSupabase as supabase } from "@/lib/supabase";
 
@@ -33,10 +33,13 @@ async function featuredItems(): Promise<Item[]> {
   });
 }
 
-const muted = "tuxar-notices-muted";
+const deadlineKey = "tuxar-next-notice";
+const lastKey = "tuxar-last-notice";
+const randomItem = (items: Item[]) => items[Math.floor(Math.random() * items.length)];
 
 export function PurchaseNotices({locale, pathname}: {locale: string; pathname: string}) {
   const [item, setItem] = useState<Item>();
+  const dismissCurrent = useRef<(() => void) | null>(null);
   const allowed = !/\/(checkout|confirmation|account|login|register|admin|cart|bag|auth|payment|orders?|reset-password)(\/|$)/i.test(pathname);
   useEffect(() => {
     setItem(undefined);
@@ -44,47 +47,77 @@ export function PurchaseNotices({locale, pathname}: {locale: string; pathname: s
     let active = true;
     let timer: number;
     let hide: number;
-    let queue: Item[] = [];
-    const show = () => {
-      if (!active || !queue.length) return;
+    const firstAt = Date.now() + 3000;
+    let purchases: Item[] = [];
+    let features: Item[] = [];
+
+    function schedule(delay: number) {
+      clearTimeout(timer);
+      timer = window.setTimeout(show, Math.max(0, delay));
+    }
+
+    function show() {
+      if (!active) return;
       try {
-        if (sessionStorage.getItem(muted)) return;
-        if (!document.hidden && !document.querySelector('[role="dialog"],dialog[open],[aria-modal="true"]')) {
-          while (queue.length) {
-            const next = queue.shift()!;
-            if (next.featured && window.location.pathname.endsWith("/"+next.slug)) continue;
-            const key = (next.featured ? "tuxar-feature:" : "tuxar-notice:") + next.slug;
-            if (sessionStorage.getItem(key)) continue;
-            const delay = Number(sessionStorage.getItem("tuxar-next-notice")) - Date.now();
-            if (delay > 0) {
-              queue.unshift(next);
-              timer = window.setTimeout(show, delay);
-              return;
-            }
-            sessionStorage.setItem(key, "1");
-            sessionStorage.setItem("tuxar-next-notice", String(Date.now()+45000));
-            setItem(next);
-            hide = window.setTimeout(() => setItem(undefined), 5500);
-            break;
-          }
+        const wait = Number(sessionStorage.getItem(deadlineKey)) - Date.now();
+        if (wait > 0) return schedule(wait);
+        if (document.hidden || document.querySelector('[role="dialog"],dialog[open],[aria-modal="true"]')) {
+          schedule(1000);
+          return;
         }
-        if (queue.length) timer = window.setTimeout(show, 2500);
+        const last = sessionStorage.getItem(lastKey);
+        const eligible = (entry: Item) => !window.location.pathname.endsWith("/" + entry.slug);
+        const fresh = purchases.filter(entry => eligible(entry) && entry.slug !== last &&
+          !sessionStorage.getItem("tuxar-notice:" + entry.slug));
+        let next: Item;
+        if (fresh.length) {
+          next = randomItem(fresh);
+          sessionStorage.setItem("tuxar-notice:" + next.slug, "1");
+        } else {
+          const pool = features.filter(entry => eligible(entry) && entry.slug !== last);
+          if (!pool.length) return;
+          let remaining = pool.filter(entry => !sessionStorage.getItem("tuxar-feature:" + entry.slug));
+          if (!remaining.length) {
+            for (const entry of features) sessionStorage.removeItem("tuxar-feature:" + entry.slug);
+            remaining = pool;
+          }
+          next = randomItem(remaining);
+          sessionStorage.setItem("tuxar-feature:" + next.slug, "1");
+        }
+        sessionStorage.setItem(lastKey, next.slug);
+        sessionStorage.setItem(deadlineKey, String(Date.now() + 45000));
+        setItem(next);
+        hide = window.setTimeout(() => setItem(undefined), 5500);
+        schedule(45000);
       } catch { /* Skip if storage is unavailable. */ }
+    }
+
+    dismissCurrent.current = () => {
+      clearTimeout(hide);
+      setItem(undefined);
+      try {
+        sessionStorage.setItem(deadlineKey, String(Date.now() + 15000));
+        schedule(15000);
+      } catch { clearTimeout(timer); }
     };
     void (async () => {
       try {
-        if (sessionStorage.getItem(muted)) return;
-        const {data,error} = await supabase.rpc("storefront_notices");
-        if (active && !error && Array.isArray(data)) {
-          const items = data.length ? data : await featuredItems();
-          if (!active) return;
-          queue = items.filter((entry: Item) => !entry.featured || !window.location.pathname.endsWith("/"+entry.slug));
-          if (!queue.length) return;
-          timer = window.setTimeout(show, 6500);
-        }
+        const [result, products] = await Promise.all([
+          supabase.rpc("storefront_notices"), featuredItems().catch(() => []),
+        ]);
+        if (!active) return;
+        purchases = !result.error && Array.isArray(result.data) ? result.data : [];
+        features = products;
+        const saved = Number(sessionStorage.getItem(deadlineKey));
+        schedule((saved > Date.now() ? saved : firstAt) - Date.now());
       } catch { /* Optional notices must never block browsing. */ }
     })();
-    return () => { active = false; clearTimeout(timer); clearTimeout(hide); };
+    return () => {
+      active = false;
+      dismissCurrent.current = null;
+      clearTimeout(timer);
+      clearTimeout(hide);
+    };
   }, [allowed]);
   if (!item || !allowed || (item.featured && pathname.endsWith("/"+item.slug))) return null;
   const [title, close] = labels[locale] ?? labels.en;
@@ -96,9 +129,6 @@ export function PurchaseNotices({locale, pathname}: {locale: string; pathname: s
       <p className="my-1 font-display text-lg leading-tight">{item.name}</p>
       {item.featured && <span className="text-xs underline underline-offset-4">{view} ↗</span>}
     </a>
-    <button aria-label={item.featured ? dismiss : close} className="ml-auto self-start p-2" onClick={() => {
-      setItem(undefined);
-      try { sessionStorage.setItem(muted,"1"); } catch { /* Storage disabled */ }
-    }}>×</button>
+    <button aria-label={item.featured ? dismiss : close} className="ml-auto self-start p-2" onClick={() => dismissCurrent.current?.()}>×</button>
   </aside>;
 }

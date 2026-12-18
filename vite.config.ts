@@ -14,6 +14,11 @@ export default defineConfig(({ mode }) => {
     {
       name: "product-read-entry",
       apply: "build",
+      transformIndexHtml() {
+        const endpoint = process.env.VITE_SUPABASE_URL || loadEnv(mode, process.cwd(), "VITE_").VITE_SUPABASE_URL;
+        if (!endpoint || !endpoint.startsWith("https://")) return;
+        return [{tag:"link", attrs:{rel:"preconnect", href:new URL(endpoint).origin, crossorigin:"anonymous"}}];
+      },
       buildStart() {
         const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
         const define = Object.fromEntries(["VITE_SUPABASE_URL","VITE_SUPABASE_PUBLISHABLE_KEY","VITE_SUPABASE_ANON_KEY"]

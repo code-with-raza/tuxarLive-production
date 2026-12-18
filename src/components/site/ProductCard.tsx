@@ -50,8 +50,8 @@ export function ProductCard({
           <div className={`luxe-product-media relative overflow-hidden ${p.category === "leather-bags" ? "bg-white" : "bg-section"} aspect-[4/5]`}>
             <img
               src={cardImage(p.image, 700, 875)}
-              srcSet={`${cardImage(p.image, 360, 450)} 360w, ${cardImage(p.image, 520, 650)} 520w, ${cardImage(p.image, 700, 875)} 700w`}
-              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+              srcSet={`${cardImage(p.image, 360, 450)} 360w, ${cardImage(p.image, 408, 510)} 408w, ${cardImage(p.image, 520, 650)} 520w, ${cardImage(p.image, 700, 875)} 700w`}
+              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, calc(50vw - 26px)"
               alt={p.name}
               loading={priority ? "eager" : "lazy"}
               decoding="async"
@@ -70,8 +70,8 @@ export function ProductCard({
                 fetchPriority="low"
                 onLoad={() => setLoadedAlternate(alternateImage)}
                 onError={() => setLoadedAlternate(null)}
-                srcSet={`${cardImage(alternateImage, 360, 450)} 360w, ${cardImage(alternateImage, 520, 650)} 520w, ${cardImage(alternateImage, 700, 875)} 700w`}
-                sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+                srcSet={`${cardImage(alternateImage, 360, 450)} 360w, ${cardImage(alternateImage, 408, 510)} 408w, ${cardImage(alternateImage, 520, 650)} 520w, ${cardImage(alternateImage, 700, 875)} 700w`}
+                sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, calc(50vw - 26px)"
                 width={1000}
                 height={1250}
                 className={`absolute inset-0 h-full w-full scale-[1.025] ${p.category === "leather-bags" ? "object-contain" : "object-cover"} opacity-0 transition-all duration-300 ease-out ${alternateReady ? "group-hover:scale-100 group-hover:opacity-100 group-focus-within:opacity-100" : ""}`}

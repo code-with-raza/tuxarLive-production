@@ -10,9 +10,12 @@ import { earlyBag } from "./lib/early-bag";
 const router = getRouter();
 async function mount() {
   const product = document.querySelector('meta[name="tuxar-product"]') && document.querySelector('[data-prerendered-home]');
-  if (product) {
+  const home = /^\/(en|it|fr|de|es)\/?$/.test(location.pathname) && document.querySelector('[data-prerendered-home]');
+  if (product || home) {
     // Keep the working HTML in place until the route and any click in flight are ready.
     await router.load().catch(() => {});
+  }
+  if (product) {
     // A shopper must never see enabled controls after their listeners detach.
     product.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = true; });
     earlyBag.closed = true;
@@ -32,7 +35,7 @@ async function mount() {
       <RouterProvider router={router} />
     </StrictMode>,
   );
-  if (product) flushSync(render);
+  if (product || home) flushSync(render);
   else render();
 }
 void mount();

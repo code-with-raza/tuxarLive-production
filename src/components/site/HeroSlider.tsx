@@ -142,9 +142,10 @@ function StandardHeroSlider({ locale, addedSlides }: { locale: Locale; addedSlid
             href={slide.href}
             tabIndex={isActive ? 0 : -1}
             aria-hidden={!isActive}
+            inert={!isActive}
             aria-label={`${title}${cta ? `. ${cta}` : ""}`}
             className={`absolute inset-0 block transition-opacity duration-1000 ease-out ${
-              isActive ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+              isActive ? "z-10 opacity-100" : "invisible pointer-events-none z-0 opacity-0"
             }`}
           >
             {isActive && <img

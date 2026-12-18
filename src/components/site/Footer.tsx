@@ -96,7 +96,7 @@ export function Footer() {
         },
         {
           to: `/${activeLocale}/collections/${getLocalizedSlug("motorcycle-suits", "collection", activeLocale)}`,
-          label: t("collections.motorcycle-suits.title", activeLocale) || "Motorcycle Suits",
+          label: (t("collections.motorcycle-suits.title", activeLocale) || "Motorcycle Suits") + " · " + ({en:"Collection",it:"Collezione",de:"Kollektion",fr:"Collection",es:"Colección"})[activeLocale as Locale],
         },
       ],
     },

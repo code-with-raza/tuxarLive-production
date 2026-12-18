@@ -50,7 +50,7 @@ export function homepageBannerFromRow(row: HomepageBannerRow | null, locale: str
 
 export function campaignImageSources(image: string) {
   if (!image.startsWith("https://res.cloudinary.com/")) return undefined;
-  return [480, 960, 1280, 1920, 2172]
+  return [480, 960, 1280, 1536, 1920, 2172]
     .map((width) => `${cloudinaryUrl(image, { width, crop: "fit" })} ${width}w`)
     .join(", ");
 }

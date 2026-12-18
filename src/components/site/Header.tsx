@@ -131,6 +131,7 @@ function womenLinks(locale: string): {
       { label: "Leather Puffer Jackets", ...col("leather-puffer-jackets") },
       { label: "Cat Top Jacket", ...col("women-puffer-jackets") },
       { label: "Leather Puffer Vests", ...col("leather-puffer-vests") },
+      { label: "Leather Fur Jackets", ...col("leather-fur-jackets") },
       { label: "Cropped Leather Jackets", ...col("cropped-jackets") },
       { label: "zipper jacket", ...col("women-shearling-jackets") },
       { label: "Wool Jackets", ...col("wool-jackets") },
@@ -158,7 +159,6 @@ function womenLinks(locale: string): {
       { label: "Leather Shorts", ...col("leather-shorts") },
       { label: "Skirts", ...col("skirts") },
       { label: "Pants", ...col("leather-pants") },
-      { label: "LEATHER FUR JACKETS", ...col("leather-fur-jackets") },
     ],
   };
 }
@@ -925,8 +925,8 @@ export function Header() {
             onMouseLeave={scheduleClose}
             className="animate-luxe-menu hidden lg:block absolute left-0 right-0 bg-background border-b border-border z-40 shadow-sm"
           >
-            <div className="container-luxe py-8 grid grid-cols-[3fr_1fr_1fr] gap-10">
-              <div>
+            <div className={`container-luxe py-8 grid gap-x-6 ${women.col3.length ? "grid-cols-5" : "grid-cols-4"}`}>
+              <div className="col-span-3">
                 <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-muted-foreground font-sans font-medium">
                   Jackets & Leather
                 </p>
@@ -946,7 +946,7 @@ export function Header() {
                   ))}
                 </div>
               </div>
-              <div>
+              <div hidden={!women.col3.length}>
                 <p className="mb-4 text-[10px] tracking-[0.25em] uppercase text-muted-foreground font-sans font-medium">
                   Skirts & Shorts
                 </p>

@@ -18,7 +18,7 @@ import { isOriginalHomepagePhoto, type HomepageSlideRow } from "@/lib/homepage-s
 import { heroImageSources } from "@/lib/hero-image";
 
 function tileImageSources(url: string) {
-  return [360, 640, 900].map(width => `${cloudinaryUrl(url, { width, height: Math.round(width * 4 / 3), crop: "fill" })} ${width}w`).join(", ");
+  return [320, 360, 408, 480, 640, 900].map(width => `${cloudinaryUrl(url, { width, height: Math.round(width * 4 / 3), crop: "fill" })} ${width}w`).join(", ");
 }
 
 const heroImg = getProductAsset("/src/assets/banners/hero-main.webp");
@@ -121,7 +121,7 @@ function Home() {
                     <img
                       src={cloudinaryUrl(img, { width: 640, height: 853, crop: "fill" })}
                       srcSet={tileImageSources(img)}
-                      sizes="(min-width: 1024px) 25vw, 50vw"
+                      sizes="(min-width: 1024px) calc(25vw - 25px), calc(50vw - 26px)"
                       alt={t(`nav.${cat.replace("leather-", "")}`, locale)}
                       loading="lazy"
                       width={1200}
@@ -267,7 +267,7 @@ function Home() {
                   <div className="aspect-square overflow-hidden bg-section">
                     <img
                       src={bagImageUrl(p.image, 640, 640)}
-                      alt={p.name}
+                      alt=""
                       loading="lazy"
                       className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-105"
                     />

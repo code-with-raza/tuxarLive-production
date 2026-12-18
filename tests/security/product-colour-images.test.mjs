@@ -15,7 +15,7 @@ function setup(connection={}) {
  const exports={},window={innerWidth:1200,devicePixelRatio:1,setTimeout:(fn,ms)=>{timers.set(++serial,{fn,ms});return serial},clearTimeout:id=>timers.delete(id)};
  const transform=(url,{width,height,crop})=>`${url}?w=${width}&h=${height}&crop=${crop}`;
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/product-colour-images.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:()=>({cloudinaryUrl:transform}),window,navigator:{connection},Image});
- const start=()=>{for(const [id,timer] of [...timers])if(timer.ms===0){timers.delete(id);timer.fn()}};
+ const start=()=>{for(const [id,timer] of [...timers])if(timer.ms===2000){timers.delete(id);timer.fn()}};
  return {api:exports,images,timers,start};
 }
 test('warm colour uses exactly the hero responsive source and decodes before becoming ready',async()=>{
@@ -30,7 +30,7 @@ test('failed or stalled colour downloads can retry',async()=>{
  [...timers.values()].find(timer=>timer.ms===15000).fn();await retry;
  api.prepareColourImage('navy');assert.equal(images.length,3);
 });
-test('background warming yields, deduplicates, runs only two downloads and can stop queued work',async()=>{
+test('background warming waits two seconds, deduplicates, runs only two downloads and can stop queued work',async()=>{
  const {api,images,start}=setup();const stop=api.prepareColourChoices(['a','b','a','c','d']);assert.equal(images.length,0);start();assert.equal(images.length,2);
  await images[0].load();await Promise.resolve();assert.equal(images.length,3);stop();await images[1].load();await images[2].load();assert.equal(images.length,3);
 });

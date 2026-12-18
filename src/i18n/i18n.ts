@@ -15,6 +15,18 @@ export const DEFAULT_LOCALE: Locale = "en";
 
 const dictionaries: Record<Locale, any> = { en, it, de, fr, es };
 
+const productTranslations = {
+  de: () => import("./locales/de.json?raw"),
+  es: () => import("./locales/es.json?raw"),
+  it: () => import("./locales/it.json?raw"),
+  fr: () => import("./locales/fr.json?raw"),
+};
+export async function ensureProductTranslations(locale: Locale) {
+  if (locale === "en" || !dictionaries[locale].partialProducts) return;
+  const data = await productTranslations[locale]();
+  dictionaries[locale] = JSON.parse(data.default);
+}
+
 function formatReadable(str: string): string {
   if (!str) return "";
   if (str.toLowerCase() === "faq") return "FAQ";

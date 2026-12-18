@@ -67,10 +67,15 @@ test('actual card keeps its product name and shows the saved current price, prev
  const normal=renderToStaticMarkup(ProductCard({p:{...fixtures[0],priceGBP:138.99,comparePriceGBP:100}}));assert.ok(!normal.includes('line-through'));assert.ok(!normal.includes('Save '));
 });
 test('direct product routes reject unpublished products and their offers use current database prices',async()=>{
+ for (const configured of [true, false]) {
  let products=[{...fixtures[0],priceGBP:138.99}];
  const {Route}=await evaluate('src/routes/$locale.product.$slug.tsx',{
   '@tanstack/react-router':{createFileRoute:()=>options=>options,notFound:()=>new Error('Not found')},
-  '@/lib/storefront-products':{getStorefrontProducts:async()=>products},
+  '@/lib/supabase':{isSupabaseConfigured:()=>configured},
+  '@/lib/storefront-products':{
+    getProductDetail:async slug=>products.find(p=>p.slug===slug),
+    getStorefrontProducts:async()=>{assert.equal(configured,false);return products},
+  },
   '@/lib/related-products':{relatedProducts:()=>[]},
   '@/lib/catalogue-money': catalogueMoneyStub, '@/lib/market':{localeCurrency:()=> 'GBP'},
   '@/i18n/i18n':{t:key=>key,resolveSlug:slug=>slug,getLocalizedProduct:p=>p,getLocalizedSlug:slug=>slug},
@@ -81,6 +86,7 @@ test('direct product routes reject unpublished products and their offers use cur
  const data=await Route.loader(args);assert.equal(data.product.priceGBP,138.99);
  const head=Route.head({...args,loaderData:data});assert.ok(JSON.stringify(head.scripts).includes('138.99'));
  products=[];await assert.rejects(Route.loader(args),/Not found/);
+ }
 });
 
 test('saved bags refresh prices and remove unpublished products, while network errors keep the bag intact',async()=>{

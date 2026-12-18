@@ -1,3 +1,4 @@
+import { buildSync } from "esbuild";
 import { defineConfig, loadEnv } from "vite";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -10,6 +11,34 @@ export default defineConfig(({ mode }) => {
   assertPublicEnvironment({ ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env });
   return {
   plugins: [
+    {
+      name: "product-read-entry",
+      apply: "build",
+      buildStart() {
+        const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
+        const define = Object.fromEntries(["VITE_SUPABASE_URL","VITE_SUPABASE_PUBLISHABLE_KEY","VITE_SUPABASE_ANON_KEY"]
+          .map(key => ["import.meta.env." + key, JSON.stringify(env[key] || "")]));
+        const request = buildSync({entryPoints:["src/detail-request.ts"], bundle:true, write:false,
+          format:"iife", minify:true, target:"es2022", define});
+        this.emitFile({type:"asset",name:"detail-request.js",source:request.outputFiles[0].text});
+        this.emitFile({type:"chunk",id:path.resolve("src/product-boot.ts"),name:"product-boot"});
+        this.emitFile({ type: "chunk", id: path.resolve("src/detail-start.ts"), name: "detail-start" });
+      },
+    },
+    {
+      name: "storefront-language-index",
+      apply: "build",
+      enforce: "pre",
+      load(id, options) {
+        // Keep cross-language links synchronous. SSR still gets the complete dictionaries.
+        if (options?.ssr || !/\/i18n\/locales\/(de|es|fr|it)\.json$/.test(id)) return;
+        const data = JSON.parse(readFileSync(id, "utf8"));
+        for (const slug of Object.keys(data.products)) {
+          data.products[slug] = { slug: data.products[slug].slug };
+        }
+        return JSON.stringify({ ...data, partialProducts: true });
+      },
+    },
     {
       name: "cloudinary-content-images",
       writeBundle() {
@@ -43,6 +72,7 @@ export default defineConfig(({ mode }) => {
     rollupOptions: {
       output: {
         manualChunks: {
+          "bag-state": ["zustand","zustand/middleware","react"],
           router: ["@tanstack/react-query", "@tanstack/react-router"],
           supabase: ["@supabase/supabase-js"],
           "storefront-ui": [
@@ -50,7 +80,6 @@ export default defineConfig(({ mode }) => {
             "@radix-ui/react-dropdown-menu",
             "lucide-react",
             "sonner",
-            "zustand",
           ],
         },
       },

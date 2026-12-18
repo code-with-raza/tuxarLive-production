@@ -138,7 +138,7 @@ secureServe("create-checkout-session", {
       return json({ error: "Your total changed. Refresh your bag and review the updated prices before paying." }, 409);
     }
 
-    const delivery = estimatedDeliveryWindow(new Date(), deliveryOption.maxDays);
+    const delivery = estimatedDeliveryWindow(new Date(), deliveryOption.maxDays, country);
     const guestToken = guest ? createGuestToken() : null;
     const orderResponse = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: "POST",

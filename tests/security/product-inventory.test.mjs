@@ -107,24 +107,23 @@ test('product loader reads only the requested product and preserves prices when 
   const modules={
     '@tanstack/react-router':{createFileRoute:()=>config=>config},
     '@/lib/product-inventory':inventory,
-    '@/lib/storefront-products':{getStorefrontProducts:async()=>[product]},
+    '@/lib/storefront-products':{getProductDetail:async()=>{throw Error('offline')},getStorefrontProducts:async()=>[product]},
     '@/lib/supabase':{isSupabaseConfigured:()=>true,publicSupabase:{from:()=>query}},
     '@/lib/local-catalogue':{getLocalCatalogueProduct:()=>undefined},
     '@/lib/related-products':{relatedProducts:()=>[]},
     '@/i18n/i18n':{resolveSlug:slug=>slug,getLocalizedProduct:p=>({...p})},
   };
   const exports={};
-  vm.runInNewContext(ts.transpileModule(source.replaceAll('import.meta.env.SSR','false'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>modules[name]??{},AbortSignal});
+  vm.runInNewContext(ts.transpileModule(source.replaceAll('import.meta.env.SSR','false')+'\nexport {fetchProductInventory};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:name=>modules[name]??{},AbortSignal});
   const load=()=>exports.Route.loader({params:{locale:'en',slug:'test'}});
-  let loaded=await load();
-  assert.equal(loaded.product.inventory.length,3);
-  assert.equal(loaded.product.priceGBP,127);
+  const loaded=await load();
+  assert.equal(filters.length,0,'Rendering should not wait for inventory');
+  assert.equal(loaded.product.inventory,undefined);
+  assert.equal((await exports.fetchProductInventory(loaded.product)).length,3);
   assert.ok(filters.some(([key,value])=>key==='slug'&&value==='test'));
   answer={data:{product_variants:[{...rows[0],stock:0}]},error:null};
-  loaded=await load();assert.equal(loaded.product.inStock,false);
+  assert.equal((await exports.fetchProductInventory(loaded.product))[0].stock,0);
   answer={data:null,error:new Error('network failed')};
-  loaded=await load();
-  assert.equal(loaded.inventoryError,true);
-  assert.equal(loaded.product.inventory,undefined);
+  await assert.rejects(exports.fetchProductInventory(loaded.product),/Inventory lookup failed/);
   assert.equal(loaded.product.priceGBP,127);
 });

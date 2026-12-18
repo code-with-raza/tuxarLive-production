@@ -1,6 +1,8 @@
 import { PRODUCTS, type Product } from "@/data/products";
 import { publicSupabase as supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { groupColourProducts } from "./product-colour-families";
+import { validatedInventory } from "./product-inventory";
+import { takeDetailRows } from "./detail-rows";
+import { colourFamilyInventory, groupColourProducts } from "./product-colour-families";
 
 export type StorefrontPrice = {
   slug: string; status: string; price_pence: number; compare_price_pence: number | null;
@@ -60,10 +62,41 @@ export function applyStorefrontPrices(products: Product[], rows: StorefrontPrice
   });
 }
 
+// Navigation may reuse a recent membership snapshot. Product loaders always
+// read current prices, and inventory is checked separately for each selection.
+let navigationSnapshot: { at: number; products: Product[] } | undefined;
+export function navigationProducts() {
+  if (pending) return pending;
+  if (navigationSnapshot && Date.now() - navigationSnapshot.at < 15000) {
+    return Promise.resolve(navigationSnapshot.products);
+  }
+  return getStorefrontProducts();
+}
 let pending: Promise<Product[]> | undefined;
 let buildSnapshot: Product[] | undefined;
 
-/** No persistent browser cache: each navigation checks current publication and prices. */
+// The product route must not wait for navigation, recommendations or other stock.
+async function readDetail(slug: string): Promise<Product | undefined> {
+  const data = await takeDetailRows(slug);
+  if (!data) return;
+  const rows = data as ManagedProduct[];
+  const selected = rows.find(r => r.slug === slug);
+  if (!selected) return;
+  const bundled = PRODUCTS.filter(p => rows.some(r => r.slug === p.slug));
+  const managed = rows.filter(r => !bundled.some(p => p.slug === r.slug) &&
+    (r.family_colour || rows.some(child => child.family_parent_slug === r.slug)));
+  const product = groupColourProducts(applyStorefrontPrices([...bundled, ...managed.map(fromManagedProduct)], rows))
+    .find(p => p.slug === slug);
+  if (!product) return;
+  product.inventory = product.colourOptions
+    ? colourFamilyInventory(product, rows.map(r => ({ slug:r.slug, product_variants:r.product_variants ?? [] })))
+    : validatedInventory(selected.product_variants ?? []);
+  product.inStock = product.inventory.some(row => row.stock > 0);
+  return product;
+}
+
+export const getProductDetail = readDetail;
+
 export function getStorefrontProducts(): Promise<Product[]> {
   if (import.meta.env.SSR && buildSnapshot) return Promise.resolve(buildSnapshot);
   if (!isSupabaseConfigured()) {
@@ -84,20 +117,22 @@ export function getStorefrontProducts(): Promise<Product[]> {
     }
     const bundled = new Set(PRODUCTS.map(product => product.slug));
     const managed: Product[] = [];
+    const images = new Map(rows.map(row => [row.slug, row.product_images]));
     const linkedParents = new Set(rows.map(row => row.family_parent_slug).filter(Boolean));
     const slugs = rows.filter(row => (row.family_colour || linkedParents.has(row.slug)) && !bundled.has(row.slug)).map(row => row.slug);
     for (let offset = 0; offset < slugs.length; offset += 100) {
       const { data, error } = await supabase.from("products")
-        .select("slug,name,description,tagline,category,material,weight,seo_title,seo_description,price_pence,family_colour,product_images(url,position),product_variants(color,color_hex,size,active,stock),product_collections(collection_slug)")
+        .select("slug,name,description,tagline,category,material,weight,seo_title,seo_description,price_pence,family_colour,product_variants(color,color_hex,size,active,stock),product_collections(collection_slug)")
         .in("slug", slugs.slice(offset, offset + 100)).eq("status", "active").abortSignal(AbortSignal.timeout(15000));
       if (error) throw new Error("The catalogue could not be loaded. Please try again.");
-      managed.push(...(data as ManagedProduct[]).map(fromManagedProduct));
+      managed.push(...(data as ManagedProduct[]).map(row => fromManagedProduct({ ...row, product_images: images.get(row.slug) })));
     }
     const products = applyStorefrontPrices([...PRODUCTS, ...managed], rows);
     // Unpublished local fixtures remain development-only and cannot override database products.
     const previews = import.meta.env.DEV ? PRODUCTS.filter(p => "cataloguePreview" in p && p.cataloguePreview === true) : [];
     const result = groupColourProducts([...products, ...previews.filter(p => !rows.some(row => row.slug === p.slug))]);
     if (import.meta.env.SSR) buildSnapshot = result;
+    else navigationSnapshot = { at: Date.now(), products: result };
     return result;
   })().finally(() => { pending = undefined; });
   return pending;

@@ -1,10 +1,11 @@
 import { cloudinaryUrl } from "./cloudinary";
 
+const widths = [360, 480, 640, 768, 960, 1200];
 export function productImageSources(url: string, chart = false) {
   return {
     src: cloudinaryUrl(url, { width: 960, height: 1200, crop: "fit" }),
-    srcSet: chart ? undefined : [480, 640, 960, 1200].map(width => `${cloudinaryUrl(url, { width, height: width * 1.25, crop: "fit" })} ${width}w`).join(", "),
-    sizes: "(min-width: 1024px) 55vw, (min-width: 768px) 85vw, 100vw",
+    srcSet: chart ? undefined : widths.map(width => `${cloudinaryUrl(url, { width, height: width * 1.25, crop: "fit" })} ${width}w`).join(", "),
+    sizes: "(min-width: 1024px) 48vw, (min-width: 768px) 85vw, calc(100vw - 40px)",
   };
 }
 
@@ -12,8 +13,8 @@ type PreparedImage = { image: HTMLImageElement; ready: Promise<void>; decoded: b
 const prepared = new Map<string, PreparedImage>();
 function imageKey(url: string) {
   const viewport = window.innerWidth;
-  const slot = viewport >= 1024 ? viewport * .55 : viewport >= 768 ? viewport * .85 : viewport;
-  const width = [480, 640, 960, 1200].find(width => width >= slot * (window.devicePixelRatio || 1)) ?? 1200;
+  const slot = viewport >= 1024 ? viewport * .48 : viewport >= 768 ? viewport * .85 : viewport - 40;
+  const width = widths.find(width => width >= slot * (window.devicePixelRatio || 1)) ?? 1200;
   return `${url}|${width}`;
 }
 
@@ -59,6 +60,7 @@ export function prepareColourChoices(urls: string[]): () => void {
   let cancelled = false, next = 0;
   const unique = [...new Set(urls.filter(Boolean))];
   const worker = async () => { while (!cancelled && next < unique.length) await prepareColourImage(unique[next++]); };
-  const timer = window.setTimeout(() => { void worker(); void worker(); }, 0);
+  // Give the hero, stock and selected currency priority over speculative colours.
+  const timer = window.setTimeout(() => { void worker(); void worker(); }, 2000);
   return () => { cancelled = true; window.clearTimeout(timer); };
 }

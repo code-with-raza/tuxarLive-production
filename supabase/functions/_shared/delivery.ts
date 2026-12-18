@@ -35,9 +35,26 @@ export function addWorkingDays(start: Date, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function estimatedDeliveryWindow(start = new Date(), maxDays: number = MAX_DELIVERY_WORKING_DAYS) {
+// England and Wales bank holidays. Other markets retain weekday estimates.
+const bankHolidays = new Set([
+  "2026-01-01","2026-04-03","2026-04-06","2026-05-04","2026-05-25","2026-08-31","2026-12-25","2026-12-28",
+  "2027-01-01","2027-03-26","2027-03-29","2027-05-03","2027-05-31","2027-08-30","2027-12-27","2027-12-28",
+]);
+export function estimatedDeliveryWindow(start = new Date(), maxDays: number = MAX_DELIVERY_WORKING_DAYS, country = "") {
+  const uk = getDeliveryCountry(country)?.code === "GB";
+  const zone = uk ? "Europe/London" : country ? "Europe/Paris" : "UTC";
+  const date = new Date(new Intl.DateTimeFormat("sv-SE",{timeZone:zone}).format(start)+"T00:00:00Z");
+  function after(days:number) {
+    let result = addWorkingDays(date,days);
+    if (uk) {
+      for (const holiday of bankHolidays) {
+        if (holiday > date.toISOString().slice(0,10) && holiday <= result) result = addWorkingDays(new Date(result),1);
+      }
+    }
+    return result;
+  }
   return {
-    from: addWorkingDays(start, MIN_DELIVERY_WORKING_DAYS),
-    to: addWorkingDays(start, maxDays),
+    from: after(MIN_DELIVERY_WORKING_DAYS),
+    to: after(maxDays),
   };
 }

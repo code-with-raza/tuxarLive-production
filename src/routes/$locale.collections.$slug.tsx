@@ -41,6 +41,7 @@ export const Route = createFileRoute("/$locale/collections/$slug")({
     // Truly unknown slug (not in data at all) → real 404
     if (!rawCollection) throw notFound();
 
+
     const audience = collectionAudience(canonicalSlug);
     const sourceSlug = rawCollection.sourceCollection ?? canonicalSlug;
     const products = (await getStorefrontProducts()).filter((p) => (p.collections?.includes(canonicalSlug) || p.collections?.includes(sourceSlug)) && (!audience || isProductForAudience(p, audience)));

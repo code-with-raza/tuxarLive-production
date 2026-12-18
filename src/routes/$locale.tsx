@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
-import { SUPPORTED_LOCALES, Locale, DEFAULT_LOCALE } from "@/i18n/i18n";
+import { ensureProductTranslations, SUPPORTED_LOCALES, Locale, DEFAULT_LOCALE } from "@/i18n/i18n";
 import { useEffect } from "react";
 import { initializeAutomaticMarket } from "@/i18n/automatic-market";
 import { getSitePage } from "@/lib/site-pages";
@@ -7,13 +7,14 @@ import { PurchaseNotices } from "@/components/site/PurchaseNotices";
 import { ManagedPageContent } from "@/components/site/ManagedPageContent";
 
 export const Route = createFileRoute("/$locale")({
-  beforeLoad: ({ params }) => {
+  beforeLoad: async ({ params }) => {
     const isSupported = SUPPORTED_LOCALES.includes(params.locale as Locale);
     if (!isSupported) {
       throw redirect({
         to: `/${DEFAULT_LOCALE}` as any,
       });
     }
+    await ensureProductTranslations(params.locale as Locale);
   },
   staleTime: 0,
   loader: async ({ params, location }) => {

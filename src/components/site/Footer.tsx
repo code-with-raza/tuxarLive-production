@@ -10,6 +10,7 @@ import { openCookieSettings } from "./CookieConsent";
 import { toast } from "sonner";
 import { isStripeEnabled } from "@/lib/payments";
 
+import { useVisibleLinks } from "@/lib/visible-collections";
 export function Footer() {
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterLoading, setNewsletterLoading] = useState(false);
@@ -46,6 +47,7 @@ export function Footer() {
     }
   };
 
+  const visible = useVisibleLinks(activeLocale);
   const columns = [
     {
       title: t("footer.columns.shop", activeLocale) || "Shop",
@@ -226,7 +228,7 @@ export function Footer() {
             <div key={col.title} className="md:col-span-2">
               <h2 className="eyebrow text-background/60 mb-5">{col.title}</h2>
               <ul className="space-y-3 text-sm">
-                {col.links.map((l) => {
+                {col.links.filter(l=>visible(l.to)).map((l) => {
                   return (
                     <li key={l.label}>
                       <Link

@@ -67,7 +67,7 @@ function Checkout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isLoading || authError || !user?.tuxarVerified || !cart.length || !currencyReady) return;
+    if (isLoading || authError || (user && !user.tuxarVerified) || !cart.length || !currencyReady) return;
     trackMetaCheckout(cart.map(item => ({ id: item.slug, quantity: item.qty, item_price: toMinor(catalogueUsd(item)) / 100 })), subtotalMinor / 100, currency);
   }, [isLoading, authError, user?.tuxarVerified, cart, currencyReady, currency, subtotalMinor, toMinor]);
 

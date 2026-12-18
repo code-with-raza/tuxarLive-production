@@ -7,6 +7,11 @@ export const pilot = new Set([
   "mens-black-quilted-patch-leather-motorcycle-style-jacket",
   "mens-black-black-cross-cross-back-leather-zip-up-jacket",
   "womens-black-cape-shoulder-belted-leather-jacket",
+  "mens-black-red-white-colour-block-leather-biker-jacket",
+  "mens-black-quilted-sleeve-zip-up-leather-biker-jacket",
+  "mens-black-croc-effect-leather-zip-up-jacket",
+  "mens-black-stand-collar-leather-puffer-jacket",
+  "mens-black-front-pocket-leather-motorcycle-style-jacket",
 ]);
 
 type Feedback = { slug: string; reviews: {stars:number; body:string}[] };

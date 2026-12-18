@@ -47,7 +47,9 @@ export function PurchaseNotices({locale, pathname}: {locale: string; pathname: s
     let active = true;
     let timer: number;
     let hide: number;
-    const firstAt = Date.now() + 3000;
+    const medium = new URLSearchParams(window.location.search).get("utm_medium") || "";
+    const paid = /^(paid[ _-]?(social|search)?|cpc|ppc|cpm)$/i.test(medium);
+    const firstAt = Date.now() + (paid ? 15000 : 3000);
     let purchases: Item[] = [];
     let features: Item[] = [];
 
@@ -96,8 +98,8 @@ export function PurchaseNotices({locale, pathname}: {locale: string; pathname: s
       clearTimeout(hide);
       setItem(undefined);
       try {
-        sessionStorage.setItem(deadlineKey, String(Date.now() + 15000));
-        schedule(15000);
+        sessionStorage.setItem(deadlineKey, String(Date.now() + (paid ? 45000 : 15000)));
+        schedule(paid ? 45000 : 15000);
       } catch { clearTimeout(timer); }
     };
     void (async () => {
@@ -109,7 +111,7 @@ export function PurchaseNotices({locale, pathname}: {locale: string; pathname: s
         purchases = !result.error && Array.isArray(result.data) ? result.data : [];
         features = products;
         const saved = Number(sessionStorage.getItem(deadlineKey));
-        schedule((saved > Date.now() ? saved : firstAt) - Date.now());
+        schedule((paid ? Math.max(saved || 0, firstAt) : saved > Date.now() ? saved : firstAt) - Date.now());
       } catch { /* Optional notices must never block browsing. */ }
     })();
     return () => {

@@ -51,7 +51,7 @@ test('every carrier is free in all five markets, retains its choice and gets its
     assert.equal(result.order.total_pence,26069);
     assert.equal(result.order.currency,'USD');
     assert.equal(result.stripe.get('line_items[0][price_data][currency]'),'usd');
-    assert.equal(result.order.estimated_delivery_to,delivery.estimatedDeliveryWindow(new Date(),option.maxDays).to);
+    assert.equal(result.order.estimated_delivery_to,delivery.estimatedDeliveryWindow(new Date(),option.maxDays,country.name).to);
     assert.equal(result.stripe.get('metadata[delivery_carrier]'),option.name);
     assert.deepEqual(delivery.DELIVERY_COUNTRIES.map((_,index)=>result.stripe.get(`shipping_address_collection[allowed_countries][${index}]`)),['GB','DE','ES','FR','IT']);
     assert.equal(result.stripe.has('line_items[1][price_data][unit_amount]'),false);

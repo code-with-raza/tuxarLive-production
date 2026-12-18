@@ -76,13 +76,27 @@ try {
     });
     if (body.includes('/src/assets/') || body.includes('Local catalogue preview')) throw Error(`Unpublished/source asset in ${url}: ${[...new Set(body.match(/\/src\/assets\/[^"<>\s]+/g) ?? [])].slice(0,12).join(', ')}`);
     const tags = [];
+    const detailEntry = builtAssets.find(file => /^detail-start-[\w-]+\.js$/.test(file));
+    const detailSlug = productSlugs[pathname];
+    const detailPreload = builtAssets
+      .filter(file => /^(?:early-bag|detail-rows|jacket-measurements)-[\w-]+\.js$/.test(file))
+      .map(file => '<link rel="modulepreload" fetchpriority="high" href="/assets/' + file + '">').join("");
+    const request = builtAssets.find(file => /^detail-request-[\w-]+\.js$/.test(file));
+    const boot = builtAssets.find(file => /^product-boot-[\w-]+\.js$/.test(file));
+    const earlyRead = detailEntry && detailSlug && /^[a-z0-9_-]+$/i.test(detailSlug)
+      ? `<meta name="tuxar-product" content="${detailSlug}">${request ? '<script src="/assets/' + request + '"></script>' : ''}${detailPreload}<script type="module" async fetchpriority="high" src="/assets/${detailEntry}"></script>` : "";
     body = body.replace(/<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, tag => { tags.push(tag); return ''; });
     body = body.replace(/<title\b[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*>|<link\b[^>]*>/gi, tag => {
       if (!/^<meta\b[^>]*(?:charSet=|name="(?:viewport|theme-color)")/i.test(tag) && !/^<link\b[^>]*rel="(?:icon|preconnect|dns-prefetch)"/i.test(tag)) tags.push(tag);
       return '';
     });
     const head = tags.map(tag => tag.replace(/^<(\w+)/, '<$1 data-tuxar-static-head=""')).join('\n');
-    const html = template.replace('<html lang="en">', `<html lang="${locale}">`).replace('</head>', () => `${head}\n<style data-tuxar-static-head="">#root[data-prerendered-home] .luxe-reveal{opacity:1;transform:none}</style>\n</head>`).replace('<div id="root"></div>', () => `<div id="root" data-prerendered-home="">${body}</div>`);
+    const page = earlyRead && boot ? template.replace(
+      /<script type="module" crossorigin src="(\/assets\/index-[\w-]+\.js)"><\/script>/,
+      '<meta name="tuxar-app" content="$1"><script type="module" crossorigin src="/assets/' + boot + '"></script>'
+    ) : template;
+    const markup = page.replace('<head>', () => '<head>' + earlyRead).replace('<html lang="en">', `<html lang="${locale}">`).replace('</head>', () => `${head}\n<style data-tuxar-static-head="">#root[data-prerendered-home] .luxe-reveal{opacity:1;transform:none}html:has(meta[name="tuxar-product"]) #root[data-prerendered-home] :is(footer,main>section~section){content-visibility:auto}</style>\n</head>`).replace('<div id="root"></div>', () => `<div id="root" data-prerendered-home="">${body}</div>`);
+    const html = prioritizeProduct(markup);
     const inspected = inspectPublicHtml(html, url), home = pathname === `/${locale}`;
     const file = home ? `dist/prerender-home/${locale}.html` : `dist/prerender-pages${pathname}/index.html`;
     await fs.mkdir(path.dirname(file), { recursive: true });
@@ -113,3 +127,14 @@ try {
   await fs.writeFile('output/multilingual-audit-20261028/prerender-report.json',JSON.stringify({ pages:report.length, byLocale:Object.fromEntries(locales.map(locale=>[locale,report.filter(row=>row.locale===locale).length])), reciprocalHreflang:true, rows:report },null,2)+'\n');
   console.log(`Prerendered and verified ${report.length} public pages across all five locales.`);
 } finally { await runner.close(); await server.close(); }
+
+function prioritizeProduct(html) {
+  if (!html.includes('name="tuxar-app"')) return html;
+  if (!html.includes('<link rel="modulepreload" fetchpriority="high"')) return html;
+  // Start the critical stylesheet before preloading the deferred application.
+  const css = html.match(/<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.css">/)?.[0];
+  if (!css) return html;
+  return html.replace(css, '')
+    .replace(/<link rel="modulepreload" crossorigin href="\/assets\/(?:router|supabase|storefront-ui|early-bag)-[^"]+\.js">/g, '')
+    .replace('<link rel="modulepreload"', css + '<link rel="modulepreload"');
+}

@@ -63,6 +63,7 @@ const LANGUAGES = [
 
 // ─── Mega-menu link type ──────────────────────────────────────────────────────
 
+import { useVisibleLinks } from "@/lib/visible-collections";
 type MegaLink = { label: string; to: string; params?: Record<string, string>; search?: { audience: "men" | "women" } };
 
 // ─── MEN mega-menu data ───────────────────────────────────────────────────────
@@ -302,8 +303,10 @@ export function Header() {
 
   const market = useMarketCurrency(activeLocale);
   const { currency, formatLineMoney, formatCartTotal } = market;
+  const visible = useVisibleLinks(activeLocale as Locale);
   const men = menLinks(activeLocale);
   const women = womenLinks(activeLocale);
+  if (megaMenu || open) {
   const managed=(audience: "men" | "women")=>storefrontManagedCategories(managedCategories, audience).map(category=>{
     const collection = getAudienceCollection(category.slug, category.name, audience, COLLECTIONS);
     return {label:collection && ["women-aviator-jackets", "women-varsity-jackets", "women-racing-jackets", "women-shearling-jackets", "women-puffer-jackets"].includes(collection.slug) ? collection.title : category.name,to:audience==="women" && category.slug==="leather-jackets" ? `/${activeLocale}/women-leather-jackets`
@@ -324,14 +327,22 @@ export function Header() {
   };
   appendUnique(men, managed("men"));
   appendUnique(women, managed("women"));
+  for (const [menu, audience] of [[men,"men"],[women,"women"]] as const) {
+    for (const links of Object.values(menu)) {
+      const kept = links.filter((link: MegaLink) => visible(link.to,link.params?.slug,audience));
+      links.splice(0,links.length,...kept);
+    }
+  }
+  const localized = new Map(COLLECTIONS.map(c => [getLocalizedSlug(c.slug,"collection",activeLocale as Locale),c]));
   for (const menu of [men, women]) for (const links of Object.values(menu)) for (const link of links) {
-    const source = COLLECTIONS.find(collection => getLocalizedSlug(collection.slug, "collection", activeLocale as Locale) === link.params?.slug || link.to.endsWith(`/collections/${getLocalizedSlug(collection.slug, "collection", activeLocale as Locale)}`));
+    const source = localized.get(link.params?.slug ?? (link.to.includes("/collections/") ? link.to.split("/").at(-1) ?? "" : ""));
     if (source) link.label = getLocalizedCollection(source,activeLocale as Locale).title;
     else if (link.to.endsWith('/women-leather-jackets')) link.label = t('nav.womenJackets',activeLocale);
     else if (link.to.endsWith('/leather-jackets')) link.label = t('nav.jackets',activeLocale);
     else if (link.to.endsWith('/motorcycle-suits')) link.label = t('nav.suits',activeLocale);
   }
 
+  }
   const navBtn = (id: string, label: string, mega: "men" | "women") => (
     <Link
       to={`/${activeLocale}/${mega === "women" ? "women-leather-jackets" : "leather-jackets"}`}

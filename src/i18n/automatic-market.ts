@@ -29,6 +29,7 @@ export async function initializeAutomaticMarket() {
     document.cookie = `tuxar-country=${data.country}; path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     if (document.cookie.includes("tuxar-language-manual=")) return;
     document.cookie = `tuxar-locale=${locale}; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("tuxar-country-change"));
     const target = localizedLanding(path,locale);
     if (target !== path) location.replace(target+location.search+location.hash);
   } catch { /* Detection failure leaves browser language and manual selectors usable. */ }

@@ -3,7 +3,9 @@ import { publicSupabase } from "./supabase";
 import { fromUsdMinor, RATE_SCALE, validUsdRate, type QuoteCurrency, type UsdQuote } from "../../supabase/functions/_shared/usd-money";
 import { catalogueUsd, type CataloguePrice } from "./catalogue-money";
 export type Currency = "GBP" | "EUR" | "USD";
+const formats = new Map<string, Intl.NumberFormat>();
 const listeners = new Set<() => void>();
+if (typeof window !== "undefined") window.addEventListener?.("tuxar-country-change", () => listeners.forEach(listener => listener()));
 const valid = (value: unknown): value is Currency => value === "GBP" || value === "EUR" || value === "USD";
 const quoteListeners = new Set<() => void>();
 const emptyQuote = { quote: null as UsdQuote | null, loading: false, error: null as string | null };
@@ -62,8 +64,12 @@ function initializeQuote(currency: QuoteCurrency) {
 }
 function selected(): Currency | null {
   if (typeof document === "undefined") return null;
-  if (!/(?:^|;\s*)tuxar-currency-manual=1(?:;|$)/.test(document.cookie)) return null;
-  const value = document.cookie.match(/(?:^|;\s*)tuxar-currency=(GBP|EUR|USD)(?:;|$)/)?.[1];
+  const cookies = document.cookie;
+  if (!/(?:^|;\s*)tuxar-currency-manual=1(?:;|$)/.test(cookies)) {
+    const country = cookies.match(/(?:^|;\s*)tuxar-country=(GB|IT|FR|ES|DE)(?:;|$)/)?.[1];
+    return country === "GB" ? "GBP" : country ? "EUR" : null;
+  }
+  const value = cookies.match(/(?:^|;\s*)tuxar-currency=(GBP|EUR|USD)(?:;|$)/)?.[1];
   return valid(value) ? value : null;
 }
 export function setCurrency(value: Currency, manual = true) {
@@ -107,9 +113,15 @@ export function useMarketCurrency(locale = "en", forCheckout = false) {
   };
   const toGbpMinor = (amountUSD: number) => usdQuote
     ? fromUsdMinor(Math.round(amountUSD * 100), usdQuote.rateE8, RATE_SCALE) : 0;
-  const formatMinor = (minor: number) => !currencyReady ? "—" : new Intl.NumberFormat(locale === "en" ? (currency === "USD" ? "en-US" : "en-GB") : locale, {
-    style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
-  }).format(minor / 100);
+  const key = locale + currency;
+  let formatter = formats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale === "en" ? (currency === "USD" ? "en-US" : "en-GB") : locale, {
+      style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
+    });
+    formats.set(key,formatter);
+  }
+  const formatMinor = (minor: number) => !currencyReady ? "—" : formatter.format(minor / 100);
   const cartMinor = (cart: (CataloguePrice & { qty: number })[]) => cart.reduce((sum, item) => sum + toMinor(catalogueUsd(item)) * item.qty, 0);
   return { currency, setCurrency, currencyReady, toMinor, formatMinor, cartMinor,
     formatMoney: (amount: number) => formatMinor(toMinor(amount)),

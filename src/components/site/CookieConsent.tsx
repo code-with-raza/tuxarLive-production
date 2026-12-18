@@ -61,7 +61,13 @@ export function CookieConsent() {
       if (analyticsConfigured()) trackPageView(`${location.pathname}${location.searchStr || ""}`, document.title);
     } else if (analyticsConsent === false) disableAnalytics();
   }, [analyticsConsent, location.pathname, location.searchStr]);
-  useEffect(() => { if (marketingConsent) syncMetaPage(); }, [marketingConsent, location.pathname]);
+  useEffect(() => {
+    if (!marketingConsent) return;
+    syncMetaPage();
+    // Reuse the existing consent, private-route and PageView deduplication guards.
+    window.addEventListener("online", syncMetaPage);
+    return () => window.removeEventListener("online", syncMetaPage);
+  }, [marketingConsent, location.pathname, location.searchStr]);
   const save = (next: CookiePreferences) => {
     const effective = { ...next, marketing: next.marketing && !globalPrivacyControl() && !marketingOptedOut() };
     const persisted = saveCookiePreferences(effective);

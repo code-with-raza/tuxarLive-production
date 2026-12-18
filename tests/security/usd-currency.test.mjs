@@ -38,8 +38,17 @@ async function market({fails=false}={}) {
  const source=ts.transpileModule(await fs.readFile('src/lib/market.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const publicSupabase={functions:{invoke:async(name,options)=>{calls++;assert.equal(name,'usd-rate');assert.ok(['EUR','USD'].includes(options.body.currency));return (fails===true || calls<=Number(fails))?{data:null,error:new Error('offline')}:{data:options.body.currency==='EUR'?eur:signed,error:null}}}};
  vm.runInNewContext(source,{exports,document,window:{sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)}},location:{protocol:'https:'},setTimeout:(cb,ms)=>{if(ms<3000)cb();return 1},clearTimeout(){},require:name=>name.includes('usd-money')?money:name.includes('catalogue-money')?{catalogueUsd:item=>item.priceUSD}:name.includes('supabase')?{publicSupabase}:{useSyncExternalStore:(subscribe,snapshot)=>{subscribe(()=>{});return snapshot()}}});
- return {...exports,get calls(){return calls}};
+ return {...exports,jar,get calls(){return calls}};
 }
+test('country pricing honours an explicit currency choice',async()=>{
+ const api=await market();
+ api.jar.set('tuxar-country','GB');
+ assert.equal(api.useMarketCurrency('en').currency,'GBP');
+ api.jar.set('tuxar-country','IT');
+ assert.equal(api.useMarketCurrency('it').currency,'EUR');
+ api.setCurrency('USD');
+ assert.equal(api.useMarketCurrency('it').currency,'USD');
+});
 test('USD is the default and GBP/EUR use signed reference rates through the bag',async()=>{
  const api=await market();
  assert.equal(api.useMarketCurrency('en').formatMoney(196.07),'$196.07');

@@ -7,17 +7,15 @@ import { Heart, Minus, Plus, ShieldCheck, Truck, Wrench, ChevronRight } from "lu
 
 import { useShop } from "@/store/shop";
 import { ProductCard } from "@/components/site/ProductCard";
-import { getStorefrontProducts } from "@/lib/storefront-products";
+import { earlyBag } from "@/lib/early-bag";
+import { getProductDetail, navigationProducts, getStorefrontProducts } from "@/lib/storefront-products";
 import { basketQuantity, initialInventorySelection, inventoryOffers, stockForSelection, validatedInventory, type ProductVariantStock } from "@/lib/product-inventory";
 import { productDiscount, savingsLabel } from "@/lib/product-discount";
 import { MensJacketSizeChart, usesMensJacketChart } from "@/components/site/MensJacketSizeChart";
+import { isProductForAudience } from "@/lib/product-audience";
+import { Fit, Arrival } from "@/components/site/BuyingGuide";
 import { Reveal } from "@/components/site/Reveal";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+
 import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
 import { trackMetaAddToCart, trackMetaProduct } from "@/lib/meta-pixel";
@@ -45,6 +43,7 @@ import { colourFamily, colourProduct, colourFamilyInventory, inventoryProductSlu
 import { productImageSources, prepareColourImage, prepareColourChoices, colourImagePrepared } from "@/lib/product-colour-images";
 
 async function fetchProductInventory(product: Product) {
+  if (!isSupabaseConfigured()) throw new Error("Inventory is not configured");
   if (!product.colourOptions) {
     const { data, error } = await supabase.from("products")
       .select("product_variants(size,color,color_hex,stock,active)")
@@ -126,24 +125,26 @@ export const Route = createFileRoute("/$locale/product/$slug")({
     const locale = params.locale as Locale;
     const canonicalSlug = resolveSlug(params.slug, "product", locale);
 
+    // Start the responsive photo while the catalogue and stock are being checked.
+    const hint = typeof Image === "undefined" ? undefined : getProductBySlug(canonicalSlug);
+    if (hint && !import.meta.env.SSR) void prepareColourImage(hint.gallery[0] || hint.image,"high");
+    if (!import.meta.env.SSR && isSupabaseConfigured() && !getLocalCatalogueProduct(canonicalSlug)) {
+      // On transport or mapping failures retain the established catalogue and stock retry path.
+      const detail = await getProductDetail(canonicalSlug).catch(() => null);
+      if (detail === undefined) throw notFound();
+      if (detail) return { product: getLocalizedProduct(detail, locale), canonicalSlug, related: [] as Product[] };
+    }
     const products = await getStorefrontProducts();
     const rawProduct = products.find(product => product.slug === canonicalSlug);
     if (!rawProduct) throw notFound();
     const product = getLocalizedProduct(rawProduct, locale);
-    let inventoryError = false;
-    // Stock is requested only for this product. Static HTML stays neutral until a fresh browser check.
-    if (!import.meta.env.SSR && !getLocalCatalogueProduct(canonicalSlug)) {
-      try {
-        if (!isSupabaseConfigured()) throw new Error("Inventory is not configured");
-        product.inventory = await fetchProductInventory(product);
-        product.inStock = product.inventory.some(variant => variant.stock > 0);
-      } catch { inventoryError = true; }
-    }
-
+    if (typeof Image !== "undefined" && !import.meta.env.SSR) void prepareColourImage(product.gallery[0] || product.image,"high");
+    // Paint the gallery as soon as publication and pricing are known.
+    // The inventory effect keeps purchasing disabled until stock is verified.
     const related = relatedProducts(rawProduct, products)
       .map((item) => getLocalizedProduct(item, locale));
 
-    return { product, canonicalSlug, related, inventoryError };
+    return { product, canonicalSlug, related };
   },
   head: ({ loaderData, params }) => {
     const p = loaderData?.product;
@@ -268,7 +269,7 @@ function ProductDetail() {
   const {
     product: p,
     canonicalSlug,
-    related,
+    related: initialRelated,
     inventoryError: initialInventoryError = false,
   } = Route.useLoaderData() as {
     product: Product;
@@ -276,10 +277,20 @@ function ProductDetail() {
     related: Product[];
     inventoryError?: boolean;
   };
+  const [related, setRelated] = useState(initialRelated);
+  useEffect(() => {
+    if (initialRelated.length) { setRelated(initialRelated); return; }
+    let current = true;
+    void navigationProducts().then(products => {
+      if (current) setRelated(relatedProducts(p, products).map(item => getLocalizedProduct(item, locale)));
+    }).catch(() => { /* Recommendations must never block buying. */ });
+    return () => { current = false; };
+  }, [initialRelated, p, locale]);
   const sizeChart = productSizeChart(p);
   const searchStr = useRouterState({ select: state => state.location.searchStr });
   const requested = !import.meta.env.SSR ? new URLSearchParams(window.location.search) : undefined;
-  const initialVariant = initialInventorySelection(p.inventory ?? [], requested?.get("size"), requested?.get("color") ?? (p.colourOptions ? p.colors[0]?.name : undefined));
+  const [early] = useState(() => earlyBag.selection?.slug === canonicalSlug ? earlyBag.selection : undefined);
+  const initialVariant = initialInventorySelection(p.inventory ?? [], early?.size ?? requested?.get("size"), early?.color ?? requested?.get("color") ?? (p.colourOptions ? p.colors[0]?.name : undefined));
   const [size, setSize] = useState(initialVariant?.size ?? p.sizes[Math.floor(p.sizes.length / 2)]);
   const [color, setColor] = useState(initialVariant?.color ?? p.colors.find(colour => colour.name === requested?.get("color"))?.name ?? p.colors[0]?.name ?? "");
   const [variants, setVariants] = useState<ProductVariantStock[]>(p.inventory ?? []);
@@ -301,7 +312,8 @@ function ProductDetail() {
   const [inventoryError, setInventoryError] = useState(initialInventoryError);
   const [addingToBag, setAddingToBag] = useState(false);
   const retryInventory = useRef<() => void>(() => undefined);
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(early?.qty ?? 1);
+  const previousColour = useRef(color);
   const [activeImg, setActiveImg] = useState(0);
   const [loadedGalleryImage,setLoadedGalleryImage] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
@@ -396,9 +408,9 @@ function ProductDetail() {
 
   useEffect(() => {
     const query = new URLSearchParams(searchStr);
-    const requestedColour = query.get("color");
+    const requestedColour = early?.color ?? query.get("color");
     if (requestedColour && p.colors.some(option => option.name === requestedColour)) setColor(requestedColour);
-  }, [searchStr, p.colors]);
+  }, [searchStr, p.colors, early]);
 
   const selectedStock =
     stockForSelection(variants, size, color);
@@ -427,7 +439,8 @@ function ProductDetail() {
       .map((variant) => variant.size);
     setAvailableSizes([...new Set(colorSizes)]);
     setSize((current) => colorSizes.includes(current) ? current : variants.find(variant => variant.color === color && variant.stock > 0)?.size ?? colorSizes[0] ?? "");
-    setQty(1);
+    if (previousColour.current !== color) setQty(1);
+    previousColour.current = color;
   }, [color, variants]);
 
   const showGalleryImage = useCallback((index: number) => {
@@ -446,19 +459,29 @@ function ProductDetail() {
     const next = gallery[(activeImg + 1) % gallery.length];
     const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
     if (!next || next === galleryImage || loadedGalleryImage !== galleryImage || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
-    const image = new Image();
-    image.fetchPriority = "low";
-    image.src = cloudinaryUrl(next, {
-      width: window.innerWidth < 768 ? 640 : 1200,
-      height: window.innerWidth < 768 ? 800 : 1500,
-      crop: "fit",
-    });
+    // Use the same responsive candidate as the gallery, only after initial work settles.
+    const timer = window.setTimeout(() => { void prepareColourImage(next); }, 1500);
+    return () => window.clearTimeout(timer);
   }, [activeImg, gallery, galleryImage, loadedGalleryImage]);
 
   useEffect(() => {
     if (!p.colourOptions || loadedGalleryImage !== galleryImage) return;
     return prepareColourChoices(p.colourOptions.map(option => option.image).filter(image => image !== galleryImage));
   }, [p.colourOptions, loadedGalleryImage, galleryImage]);
+
+  useEffect(() => {
+    if (earlyBag.selection?.slug !== canonicalSlug) return;
+    earlyBag.selection = undefined;
+    const entry = earlyBag.added;
+    if (!entry) return;
+    earlyBag.added = undefined;
+    openCart();
+    trackMetaAddToCart(entry.slug, entry.priceUSD!, entry.qty);
+    trackEvent("add_to_cart", {currency:"GBP",value:entry.priceGBP*entry.qty,items:[{
+      item_id: canonicalSlug, item_name:entry.name, item_category:p.category,
+      item_variant:entry.color+" / "+entry.size, price:entry.priceGBP, quantity:entry.qty,
+    }]});
+  }, [canonicalSlug, openCart, p.category]);
 
   async function handleAdd() {
     if (getLocalCatalogueProduct(canonicalSlug)) {
@@ -575,7 +598,7 @@ function ProductDetail() {
       </div>
       <section className="container-luxe pb-16 grid lg:grid-cols-12 gap-8 lg:gap-14">
         {/* Gallery */}
-        <Reveal repeat distance={18} amount={0.08} className="lg:col-span-7">
+        <div className="lg:col-span-7 lg:sticky lg:top-28 self-start">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[80px_1fr]">
             <div className="hidden md:flex flex-col gap-2">
               {gallery.map((g, i) => (
@@ -610,14 +633,14 @@ function ProductDetail() {
               aria-label={zoomed ? "Zoom out product image" : "Zoom in product image"}
               className={`relative block aspect-[4/5] w-full overflow-hidden bg-section ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"}`}
             >
-              <img
+              <img data-gallery-main=""
                 {...productImageSources(galleryImage, galleryImage === sizeChart?.src)}
                 alt={galleryImage === sizeChart?.src ? sizeChart.alt : p.name}
                 loading="eager"
                 fetchPriority="high"
                 onLoad={() => setLoadedGalleryImage(galleryImage)}
                 decoding="async"
-                className={`animate-luxe-product-image h-full w-full ${(galleryImage === sizeChart?.src || p.category === "leather-bags") ? "object-contain" : "object-cover"} transition-transform duration-700 ease-out ${zoomed ? "scale-[1.55]" : "scale-100"}`}
+                className={`h-full w-full ${(galleryImage === sizeChart?.src || p.category === "leather-bags") ? "object-contain" : "object-cover"} transition-transform duration-700 ease-out ${zoomed ? "scale-[1.55]" : "scale-100"}`}
                 width={galleryImage === sizeChart?.src ? 1600 : 1000}
                 height={galleryImage === sizeChart?.src ? 640 : 1250}
               />
@@ -641,23 +664,17 @@ function ProductDetail() {
               ))}
             </div>
           </div>
-        </Reveal>
+        </div>
 
         {/* Info */}
-        <Reveal
-          repeat
-          delay={0.08}
-          distance={18}
-          amount={0.08}
-          className="lg:col-span-5 lg:sticky lg:top-28 self-start"
-        >
+        <div className="lg:col-span-5 self-start">
           <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.name}</h1>
           <ReviewLink feedback={feedback} />
           <p className="mt-2 text-muted-foreground">{colourDetails.tagline}</p>
 
           <div className="mt-6 flex items-baseline gap-3">
             <div className="flex items-center gap-3 text-2xl font-display">
-              <span>{formatGBP(livePrice)}</span>
+              <span data-unit-price="">{formatGBP(livePrice)}</span>
               {comparePrice && comparePrice > livePrice && (
                 <span className="text-base text-muted-foreground line-through">
                   {formatGBP(comparePrice)}
@@ -672,7 +689,7 @@ function ProductDetail() {
           )}
           <div className="mt-3 flex items-center gap-2 text-sm text-foreground/75">
             <span className={`h-2 w-2 rounded-full ${inventoryLoading ? "bg-amber-500" : !inventoryError && selectedStock > 0 ? "bg-emerald-600" : "bg-zinc-400"}`} aria-hidden="true" />
-            <span>
+            <span data-availability="" role="status">
               {getLocalCatalogueProduct(canonicalSlug) ? "Local draft — not available to order" : inventoryLoading ? "Checking availability…" : inventoryError ? "Availability could not be checked. Please try again." : !selectedStock ? "Currently out of stock" : locale === "it"
                 ? "Disponibile su ordinazione"
                 : locale === "de"
@@ -701,13 +718,16 @@ function ProductDetail() {
                           ? "Color"
                           : "Colour"}
                 </span>
-                <span className="text-sm text-muted-foreground">{getLocalizedColor(color, locale)}</span>
+                <span data-current-colour="" className="text-sm text-muted-foreground">{getLocalizedColor(color, locale)}</span>
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-4">
                 {availableColors.map((c) => (
                   <button
                     type="button"
                     key={c.name}
+                    data-choice={c.name}
+                    data-sku={p.colourOptions?.find(o=>o.colour===c.name)?.slug ?? canonicalSlug}
+                    data-photo={p.colourOptions?.find(o=>o.colour===c.name)?.image ?? p.image}
                     onClick={() => selectColour(c.name)}
                     onPointerEnter={() => warmColour(c.name)}
                     onFocus={() => warmColour(c.name)}
@@ -756,7 +776,7 @@ function ProductDetail() {
             <div className="grid grid-cols-6 gap-2">
               {availableSizes.map((s) => (
                 <button
-                  key={s}
+                  key={s} data-size={s}
                   onClick={() => setSize(s)}
                   disabled={!inventoryLoading && !inventoryError && stockForSelection(variants, s, color) === 0}
                   aria-label={`${getLocalizedOption(s, locale)}${!inventoryLoading && !inventoryError && stockForSelection(variants, s, color) === 0 ? " — out of stock" : ""}`}
@@ -784,32 +804,33 @@ function ProductDetail() {
             </p>
           </div>
 
-          {usesMensJacketChart(p) && <MensJacketSizeChart locale={locale} />}
+          <Fit size={size} locale={locale} mens={usesMensJacketChart(p) && !isProductForAudience(p, "women")} specs={colourDetails.specs} sizes={p.sizes} />
+          {usesMensJacketChart(p) && !isProductForAudience(p, "women") && <><details className="mt-2 text-sm"><summary className="cursor-pointer">{({en:"Full size chart",de:"Größentabelle",fr:"Guide des tailles",es:"Guía de tallas",it:"Guida alle taglie"})[locale]}</summary><MensJacketSizeChart locale={locale} /></details></>}
 
           <div className="mt-8 grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:flex sm:items-stretch">
             <div className="flex items-center border border-border">
               <button
                 onClick={() => setQty(Math.max(1, qty - 1))}
                 className="grid h-12 w-10 place-items-center sm:w-12"
-                aria-label="Decrease quantity"
+                data-step="-1" aria-label="Decrease quantity"
               >
                 <Minus className="h-4 w-4" strokeWidth={1.4} />
               </button>
-              <span className="w-8 text-center text-sm sm:w-10">{qty}</span>
+              <span data-quantity="" className="w-8 text-center text-sm sm:w-10">{qty}</span>
               <button
                 onClick={() => setQty(Math.min(selectedStock, qty + 1))}
                 disabled={selectedStock === 0 || qty >= selectedStock}
                 className="grid h-12 w-10 place-items-center disabled:cursor-not-allowed disabled:opacity-30 sm:w-12"
-                aria-label="Increase quantity"
+                data-step="1" aria-label="Increase quantity"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.4} />
               </button>
             </div>
-            <span className="col-span-2 row-start-1 self-center text-right text-[11px] text-muted-foreground sm:col-auto sm:text-left">
+            <span data-stock="" className="col-span-2 row-start-1 self-center text-right text-[11px] text-muted-foreground sm:col-auto sm:text-left">
               {getLocalCatalogueProduct(canonicalSlug) ? `${selectedStock} ${p.category === "leather-bags" ? "units" : "per size"} (draft)` : inventoryLoading || addingToBag ? "Checking availability…" : inventoryError ? "Availability check failed" : selectedStock > 0 ? `${selectedStock} available` : "Out of stock"}
             </span>
             <button
-              onClick={handleAdd}
+              data-buy="" onClick={handleAdd}
               disabled={Boolean(getLocalCatalogueProduct(canonicalSlug)) || inventoryLoading || inventoryError || addingToBag || selectedStock === 0}
               className="luxe-button col-span-2 row-start-2 h-12 w-full min-w-0 bg-foreground px-3 text-center text-xs uppercase tracking-[0.12em] text-background disabled:cursor-not-allowed disabled:opacity-40 sm:col-auto sm:row-auto sm:flex-1 sm:text-sm sm:tracking-widest"
             >
@@ -837,7 +858,8 @@ function ProductDetail() {
             </button>
           </div>
 
-          <ul className="mt-8 grid grid-cols-1 gap-3 text-[11px] uppercase tracking-widest text-muted-foreground font-sans sm:grid-cols-3 sm:gap-2">
+          <Arrival locale={locale} />
+          <ul className="mt-5 grid grid-cols-1 gap-3 text-[11px] uppercase tracking-widest text-muted-foreground font-sans sm:grid-cols-3 sm:gap-2">
             <li className="flex items-center gap-1.5">
               <Truck className="h-3.5 w-3.5" strokeWidth={1.4} />{" "}
               {locale === "it"
@@ -876,9 +898,9 @@ function ProductDetail() {
             </li>
           </ul>
 
-          <Accordion type="multiple" defaultValue={["desc"]} className="mt-10">
-            <AccordionItem value="desc">
-              <AccordionTrigger>
+          <div className="mt-10">
+            <details open className="border-b">
+              <summary className="cursor-pointer py-4 text-sm font-medium">
                 {locale === "it"
                   ? "Descrizione"
                   : locale === "de"
@@ -888,13 +910,13 @@ function ProductDetail() {
                       : locale === "es"
                         ? "Descripción"
                         : "Description"}
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground leading-relaxed">
+              </summary>
+              <div className="pb-4 text-muted-foreground leading-relaxed">
                 {colourDetails.description}
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="specs">
-              <AccordionTrigger>
+              </div>
+            </details>
+            <details className="border-b">
+              <summary className="cursor-pointer py-4 text-sm font-medium">
                 {locale === "it"
                   ? "Specifiche"
                   : locale === "de"
@@ -904,8 +926,8 @@ function ProductDetail() {
                       : locale === "es"
                         ? "Especificaciones"
                         : "Specifications"}
-              </AccordionTrigger>
-              <AccordionContent>
+              </summary>
+              <div className="pb-4">
                 <dl className="grid grid-cols-[140px_1fr] gap-y-2 gap-x-4 text-sm">
                   {colourDetails.specs.map((s) => (
                     <div key={s.label} className="contents">
@@ -914,10 +936,10 @@ function ProductDetail() {
                     </div>
                   ))}
                 </dl>
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="ship">
-              <AccordionTrigger>
+              </div>
+            </details>
+            <details className="border-b">
+              <summary className="cursor-pointer py-4 text-sm font-medium">
                 {locale === "it"
                   ? "Spedizioni e Resi"
                   : locale === "de"
@@ -927,8 +949,8 @@ function ProductDetail() {
                       : locale === "es"
                         ? "Envíos y Devoluciones"
                         : "Shipping & Returns"}
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground text-sm leading-relaxed">
+              </summary>
+              <div className="pb-4 text-muted-foreground text-sm leading-relaxed">
               {carrierDeliveryEstimate(locale)}{" "}{locale === "it"
                   ? "Consulta la politica di reso prima di ordinare."
                   : locale === "de"
@@ -954,23 +976,23 @@ function ProductDetail() {
                           : "Read more"}
                 </Link>
                 .
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </Reveal>
+              </div>
+            </details>
+          </div>
+        </div>
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 shadow-[0_-12px_40px_-24px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-4 pb-[env(safe-area-inset-bottom)]">
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-sm">{p.name}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p data-mobile-summary="" className="mt-0.5 text-xs text-muted-foreground">
               {getLocalizedOption(size,locale)} · {getLocalizedColor(color,locale)} · {formatLineMoney(livePrice, qty)}
             </p>
           </div>
           <button
             type="button"
-            onClick={handleAdd}
+            data-buy="" onClick={handleAdd}
             disabled={Boolean(getLocalCatalogueProduct(canonicalSlug)) || inventoryLoading || inventoryError || addingToBag || selectedStock === 0}
             className="luxe-button h-11 shrink-0 bg-foreground px-5 text-[11px] uppercase tracking-widest text-background disabled:opacity-40"
           >

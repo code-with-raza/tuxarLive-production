@@ -18,6 +18,8 @@ async function evaluate(path, modules = {}) {
 const copy = await evaluate('src/lib/delivery.ts', { '../../supabase/functions/_shared/delivery': delivery });
 
 test('new order estimate is 7–10 weekdays and skips weekends across month/year boundaries', () => {
+  assert.deepEqual(delivery.estimatedDeliveryWindow(new Date('2026-12-17T10:00:00Z'),14,'United Kingdom'),{from:'2026-12-30',to:'2027-01-11'});
+  assert.equal(delivery.estimatedDeliveryWindow(new Date('2026-12-17T10:00:00Z'),10,'GB').to,'2027-01-05');
   assert.equal(delivery.MIN_DELIVERY_WORKING_DAYS, 7);
   assert.equal(delivery.MAX_DELIVERY_WORKING_DAYS, 10);
   assert.deepEqual(delivery.estimatedDeliveryWindow(new Date('2026-10-23T12:00:00Z')), { from: '2026-11-03', to: '2026-11-06' });
@@ -29,7 +31,7 @@ test('new order estimate is 7–10 weekdays and skips weekends across month/year
 
 test('all carrier methods use their shared estimate with no delivery surcharge', async () => {
   const endpoint = await fs.readFile('supabase/functions/create-checkout-session/index.ts', 'utf8');
-  assert.match(endpoint, /estimatedDeliveryWindow\(new Date\(\), deliveryOption.maxDays\)/);
+  assert.match(endpoint, /estimatedDeliveryWindow\(new Date\(\), deliveryOption.maxDays, country\)/);
   assert.match(endpoint, /estimated_delivery_from: delivery\.from/);
   assert.match(endpoint, /estimated_delivery_to: delivery\.to/);
   assert.doesNotMatch(endpoint, /Date\.now\(\) \+.*86400000/);

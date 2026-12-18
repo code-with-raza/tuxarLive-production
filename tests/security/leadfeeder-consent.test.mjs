@@ -33,5 +33,6 @@ test('withdrawal clears the script and blocks pending retries; existing reload b
  assert.match(consent,/if \(metaPixelStarted\(\)\) stopMarketing\(true, target\)/);
  assert.match(consent,/clearLeadfeeder\(\); clearRB2B\(\); stopHappierleads\(saved, destination\)/);
  assert.doesNotMatch(consent,/\bstart(?:Leadfeeder|Happierleads|RB2B)\s*\(/);
- assert.match(consent,/if \(marketingConsent\) syncMetaPage\(\)/);
+ assert.match(consent,/if \(!marketingConsent\) return;\s*syncMetaPage\(\);/);
+ assert.match(consent,/window\.addEventListener\("online", syncMetaPage\);\s*return \(\) => window\.removeEventListener\("online", syncMetaPage\);/);
 });

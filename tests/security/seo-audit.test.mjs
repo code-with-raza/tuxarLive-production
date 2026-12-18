@@ -31,6 +31,7 @@ test('real product loader keeps all four recommendations within the product audi
   const catalogue = [...men, ...approvedWomen];
   const { Route } = await evaluate('src/routes/$locale.product.$slug.tsx', {...modules,
     '@/lib/related-products': recommendations,
+    '@/lib/supabase': {isSupabaseConfigured: () => false},
     '@/data/products': {...modules['@/data/products'], PRODUCTS: catalogue, getProductBySlug: slug => catalogue.find(product => product.slug === slug)},
   });
   for (const product of catalogue) for (const locale of i18n.SUPPORTED_LOCALES) {

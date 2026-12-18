@@ -34,7 +34,7 @@ test('supplied men jacket chart is unchanged and applies to all men jackets, nev
   assert.ok(html.includes(charts.MENS_JACKET_SIZE_CHART));
   assert.ok(html.includes('target="_blank"'));
   assert.ok(html.includes('width="1600"'));
-  assert.match(await fs.readFile('src/routes/$locale.product.$slug.tsx', 'utf8'), /usesMensJacketChart\(p\) && <MensJacketSizeChart/);
+  assert.match(await fs.readFile('src/routes/$locale.product.$slug.tsx', 'utf8'), /usesMensJacketChart\(p\) && !isProductForAudience\(p, "women"\) && <><details[^>]*><summary.*?<\/summary><MensJacketSizeChart/);
 });
 
 test('checkout accepts only STRIPE, defaults to online payment, and cannot invoke the retired COD endpoint', async () => {

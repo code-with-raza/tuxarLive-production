@@ -5,17 +5,18 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Root,Item,Header,Trigger,Content} from '@radix-ui/react-accordion';
 
 test('product description is mounted without crawler interaction and remains collapsible',async()=>{
  const source=await fs.readFile('src/routes/$locale.product.$slug.tsx','utf8');
- assert.match(source,/<Accordion type="multiple" defaultValue=\{\["desc"\]\}/);
- assert.match(source,/<AccordionItem value="desc">[\s\S]*?<AccordionContent[^>]*>\s*\{colourDetails\.description\}/);
+ const block=source.match(/<details open\b[^>]*>[\s\S]*?<\/details>/)?.[0];
+ assert.ok(block, 'The description must be expanded in the initial HTML');
  const description='An actual product description available before any click.';
- const html=renderToStaticMarkup(React.createElement(Root,{type:'multiple',defaultValue:['desc']},
-  React.createElement(Item,{value:'desc'},React.createElement(Header,null,React.createElement(Trigger,null,'Description')),React.createElement(Content,null,description))));
+ const code=ts.transpileModule('const section = ('+block+'); section;', {
+   compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}
+ }).outputText;
+ const html=renderToStaticMarkup(vm.runInNewContext(code,{React,locale:'en',colourDetails:{description}}));
  assert.ok(html.includes(description));
- assert.match(html,/aria-expanded="true"/);
+ assert.match(html,/<details open=""[^>]*><summary[^>]*>Description<\/summary>/);
 });
 
 test('approved production products use their saved English SEO fields without overriding localized copy',async()=>{

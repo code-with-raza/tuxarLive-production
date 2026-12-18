@@ -131,7 +131,7 @@ function womenLinks(locale: string): {
       { label: "Leather Puffer Jackets", ...col("leather-puffer-jackets") },
       { label: "Cat Top Jacket", ...col("women-puffer-jackets") },
       { label: "Leather Puffer Vests", ...col("leather-puffer-vests") },
-      { label: "Leather Fur Jackets", ...col("leather-fur-jackets") },
+      { label: "LEATHER FUR JACKETS", ...col("leather-fur-jackets") },
       { label: "Cropped Leather Jackets", ...col("cropped-jackets") },
       { label: "zipper jacket", ...col("women-shearling-jackets") },
       { label: "Wool Jackets", ...col("wool-jackets") },

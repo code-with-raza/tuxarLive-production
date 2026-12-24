@@ -487,9 +487,15 @@ def main(mode):
             ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=180)
             try:
                 ftp.connect(os.environ["HOSTING_HOST"], int(os.environ.get("HOSTING_PORT") or "21"))
-                ftp.login(os.environ["HOSTING_USER"], os.environ["HOSTING_PASSWORD"])
+                try:
+                    ftp.login(os.environ["HOSTING_USER"], os.environ["HOSTING_PASSWORD"])
+                except ftplib.error_perm as exc:
+                    raise ValueError("FTPS login rejected. Check the deployment account and production hosting credentials.") from exc
                 ftp.prot_p()
-                ftp.cwd(root)
+                try:
+                    ftp.cwd(root)
+                except ftplib.error_perm as exc:
+                    raise ValueError("FTPS document root inaccessible. Check HOSTING_DOCUMENT_ROOT.") from exc
                 return ftp
             except Exception:
                 ftp.close()

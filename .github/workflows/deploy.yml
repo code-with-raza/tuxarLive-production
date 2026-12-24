@@ -83,6 +83,7 @@ jobs:
       - name: Require the approved storefront analytics stream
         run: node -e "if (process.env.VITE_GA_MEASUREMENT_ID?.trim() !== 'G-01ZC9ZLJ8Y') throw new Error('Set production variable VITE_GA_MEASUREMENT_ID to the approved Tuxar GA4 stream before publishing')"
       - name: Check hosting access before changing production
+        id: hostcheck
         run: python3 scripts/ci/hosting.py check
         env: &hosting
           DEPLOY_TRANSPORT: ${{ vars.DEPLOY_TRANSPORT }}
@@ -156,3 +157,34 @@ jobs:
         if: failure() && steps.publish.outcome == 'success' && steps.smoke.outcome == 'failure'
         run: python3 scripts/ci/hosting.py rollback
         env: *hosting
+
+      # A hosting outage must never trigger database changes or an unscanned upload.
+      - name: Prepare a read-only recovery build if hosting access failed
+        id: recovery_build
+        if: failure() && steps.hostcheck.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          node scripts/ci/catalogue.mjs --write-frontend
+          npm run generate:sitemap
+          npx --no-install vite build
+          node scripts/prerender-public-pages.mjs
+          npm run audit:secrets
+          node scripts/ci/release.mjs
+          cmp public/.htaccess dist/.htaccess
+          cmp public/server-router.php dist/server-router.php
+          python3 scripts/ci/check-public-seo.py dist
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --stdout
+          clamscan --recursive --infected --fail-if-cvd-older-than=3 dist
+      - name: Retain scanned recovery build
+        if: failure() && steps.recovery_build.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tuxar-recovery-${{ github.sha }}
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

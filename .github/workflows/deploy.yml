@@ -153,11 +153,6 @@ jobs:
       - name: Verify the live release
         id: smoke
         run: node scripts/ci/smoke.mjs
-      - name: Restore previous website if live verification fails
-        if: failure() && steps.publish.outcome == 'success' && steps.smoke.outcome == 'failure'
-        run: python3 scripts/ci/hosting.py rollback
-        env: *hosting
-
       # A hosting outage must never trigger database changes or an unscanned upload.
       - name: Prepare a read-only recovery build if hosting access failed
         id: recovery_build
@@ -188,3 +183,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      - name: Restore previous website if live verification fails
+        if: failure() && steps.publish.outcome == 'success' && steps.smoke.outcome == 'failure'
+        run: python3 scripts/ci/hosting.py rollback
+        env: *hosting
+

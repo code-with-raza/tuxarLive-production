@@ -124,6 +124,19 @@ jobs:
         run: |
           npm run audit:secrets
           node scripts/ci/release.mjs
+      - name: Verify public routing files and search metadata
+        run: |
+          cmp public/.htaccess dist/.htaccess
+          cmp public/server-router.php dist/server-router.php
+          python3 scripts/ci/check-public-seo.py dist
+      - name: Scan release with updated ClamAV before upload
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --stdout
+          clamscan --recursive --infected --fail-if-cvd-older-than=3 dist
       - name: Retain the exact public website artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

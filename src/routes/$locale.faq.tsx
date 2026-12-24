@@ -493,7 +493,13 @@ function getSafeFaqs(locale: Locale): FaqItem[] {
 export const Route = createFileRoute("/$locale/faq")({
   head: ({ params }) => {
     const locale = params.locale as Locale;
-    const title = `${t("nav.faq", locale) || "FAQ"} — Tuxar`;
+    const title = {
+      en: "FAQs on delivery, returns and sizing | Tuxar",
+      de: "Häufige Fragen zu Lieferung, Rückgabe und Größen | Tuxar",
+      fr: "Questions fréquentes sur la livraison et les retours | Tuxar",
+      es: "Preguntas frecuentes sobre envíos y devoluciones | Tuxar",
+      it: "Domande frequenti su spedizioni e resi | Tuxar",
+    }[locale];
     const description =
       locale === "it"
         ? "Domande frequenti su ordini, spedizioni, resi e taglie."

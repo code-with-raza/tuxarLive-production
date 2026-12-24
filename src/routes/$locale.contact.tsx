@@ -13,7 +13,13 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 export const Route = createFileRoute("/$locale/contact")({
   head: ({ params }) => {
     const locale = params.locale as Locale;
-    const title = `${t("nav.contact", locale)} — Tuxar`;
+    const title = {
+      en: "Contact us for sizing and order support | Tuxar",
+      de: "Kontakt für Größenberatung und Bestellungen | Tuxar",
+      fr: "Contacter notre atelier pour un conseil taille | Tuxar",
+      es: "Contacto para tallas y pedidos | Tuxar",
+      it: "Contattaci per taglie e ordini | Tuxar",
+    }[locale];
     const description =
       locale === "it"
         ? "Contatta l'atelier Tuxar per taglie, riparazioni e su misura."

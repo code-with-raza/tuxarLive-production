@@ -1,6 +1,14 @@
 # Serve only the production build on Apache / cPanel.
 Options -Indexes
 
+# The storefront is read-only. Checkout and writes go directly to Supabase.
+<LimitExcept GET HEAD OPTIONS>
+  Require all denied
+</LimitExcept>
+<FilesMatch "(?i)^(?!server-router\.php$).*\.(?:php[0-9]*|phtml|phar|php-s|cgi|pl|asp|aspx|jsp|shtml)(?:\.|$)">
+  Require all denied
+</FilesMatch>
+
 <FilesMatch "(?i)(^\.|\.(?:env|pem|key|p12|pfx|sql|sqlite3?|db|log|bak|backup|old|orig|map|zip|rar|7z|gz|tgz|bz2|xz|tar|toml|ini|conf|lock|ps1|py|sh|tsx?|jsx|ya?ml)$|^(?:package(?:-lock)?\.json|tsconfig.*\.json|vite\.config\..*)$)">
   Require all denied
 </FilesMatch>
@@ -8,6 +16,8 @@ Options -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  # Only the root router is executable, including for internal rewrites.
+  RewriteRule ^(?!server-router\.php$).*\.(?:php[0-9]*|phtml|phar|cgi|pl|asp|aspx|jsp|shtml)(?:[./]|$) - [F,L,NC]
 
   # Never serve accidentally uploaded repository, database or release folders.
   RewriteRule ^(?:\.git|\.svn|\.hg|node_modules|src|supabase|scripts|tests|output|docs)(?:/|$) - [F,L,NC]

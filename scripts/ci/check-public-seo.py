@@ -60,5 +60,5 @@ for file in files:
 print(len(urls), 'sitemap entries,', sum(titles.values()), 'pages checked')
 for name, counts in [('title', titles), ('description', descriptions)]:
     print(name, 'duplicate groups:', sum(n > 1 for n in counts.values()))
-if errors or sum(titles.values()) < 5:
+if errors or sum(titles.values()) < 5 or sum(titles.values()) != len(urls):
     sys.exit('Check public metadata for ' + str(errors[:12]))

@@ -10,7 +10,7 @@ import { absoluteUrl, localizedAlternates } from "@/lib/seo";
 
 const titles: Record<Locale, string> = {
   en: "Women's Leather Jackets", it: "Giacche di pelle da donna", de: "Damen-Lederjacken",
-  fr: "Vestes en cuir pour femme", es: "Chaquetas de cuero para mujer",
+  fr: "Sélection de vestes en cuir pour femme", es: "Selección de chaquetas de cuero para mujer",
 };
 const descriptions: Record<Locale, string> = {
   en: "Explore women's leather jackets at Tuxar, including cropped, belted, zip-front and hooded designs. Compare colours and product photographs.",

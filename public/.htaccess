@@ -5,11 +5,7 @@ Options -Indexes
 <LimitExcept GET HEAD OPTIONS>
   Require all denied
 </LimitExcept>
-<FilesMatch "(?i)^(?!server-router\.php$).*\.(?:php[0-9]*|phtml|phar|php-s|cgi|pl|asp|aspx|jsp|shtml)(?:\.|$)">
-  Require all denied
-</FilesMatch>
-
-<FilesMatch "(?i)(^\.|\.(?:env|pem|key|p12|pfx|sql|sqlite3?|db|log|bak|backup|old|orig|map|zip|rar|7z|gz|tgz|bz2|xz|tar|toml|ini|conf|lock|ps1|py|sh|tsx?|jsx|ya?ml)$|^(?:package(?:-lock)?\.json|tsconfig.*\.json|vite\.config\..*)$)">
+<FilesMatch "(?i)(^\.|\.(?:env|pem|key|p12|pfx|sql|sqlite3?|db|log|bak|backup|old|orig|map|zip|rar|7z|gz|tgz|bz2|xz|tar|toml|ini|conf|lock|ps1|py|sh|tsx?|jsx|ya?ml)$|^(?:package(?:-lock)?\.json|tsconfig.*\.json|vite\.config\..*)$)|^(?!server-router\.php$).*\.(?:php[0-9]*|phtml|phar|php-s|cgi|pl|asp|aspx|jsp|shtml)(?:\.|$)">
   Require all denied
 </FilesMatch>
 
